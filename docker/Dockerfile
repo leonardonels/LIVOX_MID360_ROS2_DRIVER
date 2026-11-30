@@ -21,13 +21,17 @@ WORKDIR /opt/livox_ws
 RUN git clone --filter=blob:none "${LIVOX_SDK2_REPO}" src/LIVOX-SDK2 \
  && git -C src/LIVOX-SDK2 checkout --quiet "${LIVOX_SDK2_REF}"
 
-# Dependencies first (only package.xml), so code changes don't re-run apt.
+# Dependencies first (only package.xml), so code changes don't re-run apt. ros-base already has
+# everything, so apt (and the Ubuntu mirrors, which can hang) is only touched if rosdep finds a
+# missing dependency; apt then gives up on unreachable mirrors instead of hanging.
 COPY package.xml src/livox_mid360_driver/package.xml
-RUN apt-get update \
+RUN ROSDEP_ARGS=(--from-paths src --ignore-src --rosdistro "${ROS_DISTRO}" \
+                 --skip-keys "livox_sdk2 ament_lint_auto ament_lint_common") \
  && rosdep update --rosdistro "${ROS_DISTRO}" \
- && rosdep install -y --from-paths src --ignore-src --rosdistro "${ROS_DISTRO}" \
-      --skip-keys "livox_sdk2 ament_lint_auto ament_lint_common" \
- && rm -rf /var/lib/apt/lists/*
+ && if rosdep check "${ROSDEP_ARGS[@]}"; then echo "all dependencies in the base image"; else \
+      apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update \
+      && rosdep install -y "${ROSDEP_ARGS[@]}" \
+      && rm -rf /var/lib/apt/lists/*; fi
 
 COPY . src/livox_mid360_driver
 RUN source "/opt/ros/${ROS_DISTRO}/setup.bash" \

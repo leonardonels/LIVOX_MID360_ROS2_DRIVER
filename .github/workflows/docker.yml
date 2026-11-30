@@ -41,6 +41,11 @@ permissions:
   contents: read
   packages: write
 
+# A newer push to the same branch cancels the running build.
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     strategy:
@@ -52,6 +57,7 @@ jobs:
           - platform: linux/arm64
             runner: ubuntu-24.04-arm   # native arm64, no QEMU
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30   # a normal build takes ~2-5 min; don't let a hang run for 6 h
     steps:
       - uses: actions/checkout@v4
 
