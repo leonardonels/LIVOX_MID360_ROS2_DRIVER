@@ -50,8 +50,24 @@ void LivoxLidarCallback::LidarInfoChangeCallback(const uint32_t handle,
       std::cout << "failed to add lidar device, lidar ip: " << IpNumToString(handle) << std::endl;
       return;
     }
-    LidarDevice *p_lidar = &(lidar_source->lidars_[index]);
-    p_lidar->lidar_type = kLivoxLidarType;
+    lidar_device = &(lidar_source->lidars_[index]);
+    lidar_device->lidar_type = kLivoxLidarType;
+    lidar_device->handle = handle;
+    lidar_device->user_configured = false;
+    // No user settings: leave the sensor's stored config and install attitude untouched.
+    UserLivoxLidarConfig& config = lidar_device->livox_config;
+    config = {};
+    config.handle = handle;
+    config.pcl_data_type = -1;
+    config.pattern_mode = -1;
+    config.blind_spot_set = -1;
+    config.dual_emit_en = -1;
+  }
+
+  if (!lidar_device->user_configured) {
+    // Nothing to configure, so it can start publishing right away (identity extrinsics).
+    std::lock_guard<std::mutex> lock(lidar_source->config_mutex_);
+    lidar_device->connect_state = kConnectStateSampling;
   } else {
     // set the lidar according to the user-defined config
     const UserLivoxLidarConfig& config = lidar_device->livox_config;

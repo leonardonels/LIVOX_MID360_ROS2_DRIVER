@@ -45,6 +45,8 @@ DriverNode::DriverNode(const rclcpp::NodeOptions & node_options)
   double publish_freq = declare_parameter("publish_freq", 10.0);
   std::string frame_id = declare_parameter("frame_id", "livox_frame");
   std::string user_config_path = declare_parameter("user_config_path", "");
+  std::string imu_frame_id = declare_parameter("imu_frame_id", "");
+  std::string imu_acc_unit = declare_parameter("imu_acc_unit", "m/s2");
 
   if (xfer_format != kPointCloud2Msg && xfer_format != kLivoxCustomMsg) {
     DRIVER_ERROR(*this, "Unsupported xfer_format (%d): use 0 (PointCloud2) or 1 (CustomMsg). "
@@ -53,9 +55,25 @@ DriverNode::DriverNode(const rclcpp::NodeOptions & node_options)
   }
   publish_freq = std::min(std::max(publish_freq, 0.5), 100.0);
 
+  if (imu_frame_id.empty()) {
+    imu_frame_id = frame_id;
+  }
+  // The sensor reports acceleration in g; sensor_msgs/Imu expects m/s^2 (REP 103).
+  double imu_acc_scale = kStandardGravity;
+  if (imu_acc_unit == "g") {
+    imu_acc_scale = 1.0;
+  } else if (imu_acc_unit != "m/s2") {
+    DRIVER_ERROR(*this, "Unsupported imu_acc_unit (%s): use \"m/s2\" or \"g\". "
+                 "Falling back to m/s2.", imu_acc_unit.c_str());
+    imu_acc_unit = "m/s2";
+  }
+  DRIVER_INFO(*this, "IMU frame_id: %s, acceleration unit: %s",
+              imu_frame_id.c_str(), imu_acc_unit.c_str());
+
   future_ = exit_signal_.get_future();
 
-  publisher_ = std::make_unique<LidarPublisher>(xfer_format, multi_topic, publish_freq, frame_id);
+  publisher_ = std::make_unique<LidarPublisher>(xfer_format, multi_topic, publish_freq, frame_id,
+                                                imu_frame_id, imu_acc_scale);
   publisher_->SetRosNode(this);
 
   if (data_src == kSourceRawLidar) {

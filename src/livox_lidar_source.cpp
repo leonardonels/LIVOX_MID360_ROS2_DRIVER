@@ -130,6 +130,7 @@ bool LivoxLidarSource::InitLivoxLidar() {
     p_lidar->lidar_type = kLivoxLidarType;
     p_lidar->livox_config = config;
     p_lidar->handle = config.handle;
+    p_lidar->user_configured = true;
 
     LidarExtParameter lidar_param;
     lidar_param.handle = config.handle;

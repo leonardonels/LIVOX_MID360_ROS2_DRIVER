@@ -47,12 +47,24 @@ rosidl_generate_interfaces(${LIVOX_INTERFACES}
   LIBRARY_NAME ${PROJECT_NAME}
 )
 
-## make sure the livox_lidar_sdk_shared library is installed
-find_library(LIVOX_LIDAR_SDK_LIBRARY liblivox_lidar_sdk_shared.so /usr/local/lib REQUIRED)
-
+## Livox-SDK2: first the colcon workspace (src/LIVOX-SDK2 -> install/livox_sdk2, isolated or
+## merged install), then a system install (/usr/local). -DLIVOX_SDK2_ROOT=<prefix> overrides both.
+set(LIVOX_SDK2_HINTS
+  ${LIVOX_SDK2_ROOT}
+  ${CMAKE_INSTALL_PREFIX}/../livox_sdk2
+  ${CMAKE_INSTALL_PREFIX}
+  /usr/local)
+find_library(LIVOX_LIDAR_SDK_LIBRARY
+  NAMES livox_lidar_sdk_shared
+  HINTS ${LIVOX_SDK2_HINTS}
+  PATH_SUFFIXES lib
+  REQUIRED)
 find_path(LIVOX_LIDAR_SDK_INCLUDE_DIR
   NAMES "livox_lidar_api.h" "livox_lidar_def.h"
+  HINTS ${LIVOX_SDK2_HINTS}
+  PATH_SUFFIXES include
   REQUIRED)
+message(STATUS "Livox-SDK2: ${LIVOX_LIDAR_SDK_LIBRARY}")
 
 ## PCL library
 link_directories(${PCL_LIBRARY_DIRS})

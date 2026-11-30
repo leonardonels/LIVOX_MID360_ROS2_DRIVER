@@ -55,7 +55,9 @@ Set in the launch file:
 | data_src         | 0 -- raw lidar (the only supported source)                                                                                          | 0       |
 | multi_topic      | 0 -- all LiDARs share one topic<br>1 -- one topic per LiDAR                                                                          | 0       |
 | xfer_format      | 0 -- Livox PointCloud2 (PointXYZRTLT)<br>1 -- Livox `CustomMsg`<br>Other values fall back to 0 with an error.                        | 0       |
-| frame_id         | Frame id of the published messages                                                                                                  | livox_frame |
+| frame_id         | Frame id of the published point clouds                                                                                              | livox_frame |
+| imu_frame_id     | Frame id of the published IMU messages. Empty -- same as `frame_id`                                                                 |         |
+| imu_acc_unit     | `m/s2` -- linear acceleration in m/s² (REP 103)<br>`g` -- raw sensor unit, as published by upstream livox_ros_driver2 (e.g. Point-LIO `acc_norm: 1.0`) | m/s2 |
 | user_config_path | Path to the LiDAR json config (see section 4)                                                                                       |         |
 
 ### 3.2 Output formats

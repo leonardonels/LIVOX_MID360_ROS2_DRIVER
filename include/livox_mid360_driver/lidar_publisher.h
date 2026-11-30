@@ -48,7 +48,9 @@ using ImuMsg = sensor_msgs::msg::Imu;
 /** Drains the per-lidar queues of a LidarDataSource and publishes them as ROS messages. */
 class LidarPublisher final {
  public:
-  LidarPublisher(int format, int multi_topic, double frq, std::string &frame_id);
+  /** imu_acc_scale multiplies the raw accelerometer values (sensor unit: g). */
+  LidarPublisher(int format, int multi_topic, double frq, std::string &frame_id,
+                 const std::string &imu_frame_id, double imu_acc_scale);
   ~LidarPublisher();
 
   int RegisterDataSource(LidarDataSource *data_source);
@@ -89,6 +91,8 @@ class LidarPublisher final {
   double publish_frq_;
   uint32_t publish_period_ns_;
   std::string frame_id_;
+  std::string imu_frame_id_;
+  double imu_acc_scale_;
 
   PublisherPtr private_pub_[kMaxSourceLidar];
   PublisherPtr global_pub_;

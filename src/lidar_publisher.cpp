@@ -32,11 +32,14 @@
 
 namespace livox_ros {
 
-LidarPublisher::LidarPublisher(int format, int multi_topic, double frq, std::string &frame_id)
+LidarPublisher::LidarPublisher(int format, int multi_topic, double frq, std::string &frame_id,
+                               const std::string &imu_frame_id, double imu_acc_scale)
     : transfer_format_(format),
       use_multi_topic_(multi_topic),
       publish_frq_(frq),
-      frame_id_(frame_id) {
+      frame_id_(frame_id),
+      imu_frame_id_(imu_frame_id),
+      imu_acc_scale_(imu_acc_scale) {
   publish_period_ns_ = kNsPerSecond / publish_frq_;
   data_source_ = nullptr;
 }
@@ -283,17 +286,23 @@ void LidarPublisher::PublishCustomPointData(const CustomMsg& livox_msg, const ui
 }
 
 void LidarPublisher::InitImuMsg(const ImuData& imu_data, ImuMsg& imu_msg, uint64_t& timestamp) {
-  imu_msg.header.frame_id = "livox_frame";
+  imu_msg.header.frame_id = imu_frame_id_;
 
   timestamp = imu_data.time_stamp;
   imu_msg.header.stamp = rclcpp::Time(timestamp);  // to ros time stamp
 
-  imu_msg.angular_velocity.x = imu_data.gyro_x;
+  // TODO(imu-covariance): all covariances are left at 0, i.e. "known exactly". In particular
+  // orientation stays at the msg default (identity quaternion) while the sensor provides no
+  // orientation at all: per REP 145 set orientation_covariance[0] = -1 to mark it unavailable.
+  // angular_velocity/linear_acceleration covariances should come from the IMU datasheet noise
+  // densities. Check downstream consumers (e.g. robot_localization) before changing.
+
+  imu_msg.angular_velocity.x = imu_data.gyro_x;  // rad/s
   imu_msg.angular_velocity.y = imu_data.gyro_y;
   imu_msg.angular_velocity.z = imu_data.gyro_z;
-  imu_msg.linear_acceleration.x = imu_data.acc_x;
-  imu_msg.linear_acceleration.y = imu_data.acc_y;
-  imu_msg.linear_acceleration.z = imu_data.acc_z;
+  imu_msg.linear_acceleration.x = imu_data.acc_x * imu_acc_scale_;  // sensor: g
+  imu_msg.linear_acceleration.y = imu_data.acc_y * imu_acc_scale_;
+  imu_msg.linear_acceleration.z = imu_data.acc_z * imu_acc_scale_;
 }
 
 void LidarPublisher::PublishImuData(LidarImuDataQueue& imu_data_queue, const uint8_t index) {

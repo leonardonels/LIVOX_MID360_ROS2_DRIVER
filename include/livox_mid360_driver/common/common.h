@@ -74,6 +74,7 @@ const uint32_t kPointXYZRSize = 16;
 const uint32_t kPointXYZRTRSize = 18;
 
 const double PI = 3.14159265358979323846;
+const double kStandardGravity = 9.80665;  /**< m/s^2 per g */
 
 constexpr uint32_t kMaxBufferSize = 0x8000;  // 32k bytes
 
@@ -285,6 +286,7 @@ typedef struct {
 
   uint32_t firmware_ver; /**< Firmware version of lidar  */
   UserLivoxLidarConfig livox_config;
+  bool user_configured;  /**< true if listed in the json "lidar_configs", false if only discovered */
 } LidarDevice;
 
 constexpr uint32_t kMaxProductType = 10;

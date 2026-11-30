@@ -187,7 +187,7 @@ void PubHandler::CheckTimer(uint32_t id) {
       return;
     }
     PointPacket& lidar_point = frame_.lidar_point[frame_.lidar_num];
-    lidar_point.lidar_type = LidarProtoType::kLivoxLidarType;  // TODO:
+    lidar_point.lidar_type = LidarProtoType::kLivoxLidarType;
     lidar_point.handle = id;
     lidar_point.points_num = points_[id].size();
     lidar_point.points = points_[id].data();
@@ -219,7 +219,7 @@ void PubHandler::CheckTimer(uint32_t id) {
         continue;
       }
       PointPacket& lidar_point = frame_.lidar_point[frame_.lidar_num];
-      lidar_point.lidar_type = LidarProtoType::kLivoxLidarType;  // TODO:
+      lidar_point.lidar_type = LidarProtoType::kLivoxLidarType;
       lidar_point.handle = handle;
       lidar_point.points_num = points_[handle].size();
       lidar_point.points = points_[handle].data();

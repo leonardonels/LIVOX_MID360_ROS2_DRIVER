@@ -9,6 +9,8 @@
 
   <buildtool_depend>ament_cmake_auto</buildtool_depend>
   <build_depend>rosidl_default_generators</build_depend>
+  <!-- Livox-SDK2 (plain CMake project livox_sdk2): makes colcon build it first when it is in the workspace -->
+  <build_depend>livox_sdk2</build_depend>
   <member_of_group>rosidl_interface_packages</member_of_group>
 
   <depend>rclcpp</depend>
