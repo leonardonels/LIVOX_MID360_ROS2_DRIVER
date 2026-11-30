@@ -21,13 +21,52 @@ The PointCloud2 and Imu outputs are standard types and are unaffected.
 
 ## 2. Build
 
-Clone into a colcon workspace `src/` folder and build as a normal ROS 2 package:
+### 2.1 colcon workspace
+
+Clone this repo and [Livox-SDK2](https://github.com/leonardonels/LIVOX-SDK2) side by side into
+the workspace `src/` folder; colcon builds the SDK first (`/usr/local` installs also work):
 
 ```shell
 source /opt/ros/$ROS_DISTRO/setup.bash
 cd <ws>
-colcon build --packages-select livox_mid360_driver
+colcon build --packages-up-to livox_mid360_driver --cmake-args -DCMAKE_BUILD_TYPE=Release
 ```
+
+`rosdep install` needs `--skip-keys livox_sdk2` (the SDK has no `package.xml`). Build Release:
+an unoptimized build is about 8x slower converting point clouds.
+
+### 2.2 Docker (x86_64 and Jetson arm64)
+
+[docker/](docker/) holds a multi-arch image (ROS 2 Humble, Livox-SDK2 fetched at a pinned
+commit, no CUDA needed) and a compose file. Everything runs from the `docker/` folder:
+
+```shell
+cd docker
+./build.sh                  # build for this machine: x86 PC -> amd64, Jetson -> arm64
+docker compose up -d        # start the driver (host network), restarts with the machine
+docker compose logs -f
+docker compose down
+```
+
+Settings (lidar json, `xfer_format`, frame ids, ROS domain, image name) go in `docker/.env`,
+see [docker/.env.example](docker/.env.example). The json is mounted into the container, so
+config changes need only `docker compose restart`.
+
+The container uses a UDP-only Fast DDS profile so that other containers/users can receive its
+topics (shared memory fails across UIDs). The host still needs the network setup from section 4
+and, with ufw, `sudo ufw allow in on <lidar_nic> from 192.168.1.0/24 proto udp`.
+
+Building the other architecture or publishing an image to `docker pull` on the robot:
+
+```shell
+# once per boot on the x86 PC: QEMU handlers to emulate arm64 (cross-builds are slow)
+docker run --privileged --rm tonistiigi/binfmt --install arm64
+./build.sh --platform linux/arm64                    # Jetson image into the local docker
+IMAGE=<registry>/livox-mid360-driver:humble ./build.sh --multi --push   # amd64+arm64, one tag
+```
+
+then set `LIVOX_IMAGE=<registry>/livox-mid360-driver:humble` in `docker/.env` on the robot and
+`docker compose pull && docker compose up -d`.
 
 ## 3. Run
 
@@ -44,6 +83,7 @@ ros2 launch livox_mid360_driver msg_MID360_launch.py
 | msg_MID360s_launch.py     | Mid-360s, Livox `CustomMsg` output                           |
 | rviz_MID360l_launch.py    | Mid-360L, PointCloud2 output, opens RViz                     |
 | msg_MID360l_launch.py     | Mid-360L, Livox `CustomMsg` output                           |
+| driver_launch.py          | Any model, every parameter as a launch argument (`name:=value`), used by Docker |
 
 ### 3.1 Node parameters
 

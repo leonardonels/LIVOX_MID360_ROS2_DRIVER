@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1
+#
+# Livox Mid-360 ROS 2 driver. Multi-arch: the ros:<distro> base images exist for linux/amd64 and
+# linux/arm64, so the same file builds the x86 image and the Jetson (arm64) image. No CUDA needed.
+# Build context is the repository root, see docker/build.sh and docker/compose.yaml.
+
+ARG ROS_DISTRO=humble
+
+# ---------------------------------------------------------------------------------------------
+FROM ros:${ROS_DISTRO}-ros-base AS build
+ARG ROS_DISTRO
+# Livox-SDK2 is not part of this repo: fetched from our fork at a pinned commit, for reproducible
+# images (c0796f0 = upstream Mid-360L support). Bump the ref to pick up fork changes, or build with
+# --build-arg LIVOX_SDK2_REF=master to follow the branch.
+ARG LIVOX_SDK2_REPO=https://github.com/leonardonels/LIVOX-SDK2.git
+ARG LIVOX_SDK2_REF=c0796f04c143143899c87a773d9f6b7136453c0b
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+WORKDIR /opt/livox_ws
+
+RUN git clone --filter=blob:none "${LIVOX_SDK2_REPO}" src/LIVOX-SDK2 \
+ && git -C src/LIVOX-SDK2 checkout --quiet "${LIVOX_SDK2_REF}"
+
+# Dependencies first (only package.xml), so code changes don't re-run apt.
+COPY package.xml src/livox_mid360_driver/package.xml
+RUN apt-get update \
+ && rosdep update --rosdistro "${ROS_DISTRO}" \
+ && rosdep install -y --from-paths src --ignore-src --rosdistro "${ROS_DISTRO}" \
+      --skip-keys "livox_sdk2 ament_lint_auto ament_lint_common" \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY . src/livox_mid360_driver
+RUN source "/opt/ros/${ROS_DISTRO}/setup.bash" \
+ && colcon build --merge-install --event-handlers console_cohesion+ \
+      --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+
+# ---------------------------------------------------------------------------------------------
+FROM ros:${ROS_DISTRO}-ros-core AS runtime
+ARG ROS_DISTRO
+ENV ROS_DISTRO=${ROS_DISTRO}
+
+COPY --from=build /opt/livox_ws/install /opt/livox_ws/install
+COPY docker/fastdds_udp.xml /etc/livox/fastdds_udp.xml
+COPY docker/entrypoint.sh /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["ros2", "launch", "livox_mid360_driver", "driver_launch.py"]

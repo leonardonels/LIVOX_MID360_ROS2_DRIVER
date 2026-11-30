@@ -1,0 +1,39 @@
+# Livox Mid-360 driver container. From this directory:
+#   docker compose up -d        # start (builds the image on first use if it can't be pulled)
+#   docker compose logs -f      # driver output
+#   docker compose down         # stop
+# Settings come from the environment or a .env file next to this file (see .env.example).
+
+name: livox-mid360-driver   # own project name: the folder name "docker" is too generic
+
+services:
+  livox-driver:
+    image: ${LIVOX_IMAGE:-livox-mid360-driver:humble}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: livox-mid360-driver
+    # Host network: the SDK discovers the lidar by UDP broadcast and binds the host IP from the
+    # json config; DDS traffic is then visible to everything on the host.
+    network_mode: host
+    restart: unless-stopped
+    stop_signal: SIGINT
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      FASTRTPS_DEFAULT_PROFILES_FILE: /etc/livox/fastdds_udp.xml
+    volumes:
+      - ${LIVOX_CONFIG:-../config/MID360_config.json}:/config/lidar.json:ro
+    command:
+      - ros2
+      - launch
+      - livox_mid360_driver
+      - driver_launch.py
+      - user_config_path:=/config/lidar.json
+      - xfer_format:=${LIVOX_XFER_FORMAT:-0}
+      - publish_freq:=${LIVOX_PUBLISH_FREQ:-10.0}
+      - frame_id:=${LIVOX_FRAME_ID:-livox_frame}
+      # ros2 launch rejects empty arguments: default to the point cloud frame
+      - imu_frame_id:=${LIVOX_IMU_FRAME_ID:-${LIVOX_FRAME_ID:-livox_frame}}
+      - imu_acc_unit:=${LIVOX_IMU_ACC_UNIT:-m/s2}
+      - enable_metrics:=${LIVOX_ENABLE_METRICS:-true}

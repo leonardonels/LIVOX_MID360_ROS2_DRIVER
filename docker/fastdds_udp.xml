@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- UDP-only Fast DDS profile. The default shared-memory transport fails silently between
+     containers/processes running as different UIDs (e.g. this root container and a dev
+     container as uid 1000): discovery works but no data arrives. Selected in compose.yaml via
+     FASTRTPS_DEFAULT_PROFILES_FILE; unset it to go back to the Fast DDS defaults. -->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <transport_descriptors>
+        <transport_descriptor>
+            <transport_id>UdpTransport</transport_id>
+            <type>UDPv4</type>
+        </transport_descriptor>
+    </transport_descriptors>
+    <participant profile_name="udp_transport_profile" is_default_profile="true">
+        <rtps>
+            <userTransports>
+                <transport_id>UdpTransport</transport_id>
+            </userTransports>
+            <useBuiltinTransports>false</useBuiltinTransports>
+        </rtps>
+    </participant>
+</profiles>
