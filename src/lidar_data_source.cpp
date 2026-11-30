@@ -92,6 +92,9 @@ void LidarDataSource::StorageImuData(ImuData* imu_data) {
   }
 
   LidarDevice *p_lidar = &lidars_[index];
+  if (p_lidar->connect_state != kConnectStateSampling) {
+    return;  // not configured yet, see PushLidarData
+  }
   LidarImuDataQueue* imu_queue = &p_lidar->imu_data;
   imu_queue->Push(imu_data);
   if (driver_metrics().Enabled()) {
@@ -131,6 +134,12 @@ void LidarDataSource::PushLidarData(PointPacket* lidar_data, const uint8_t index
   }
 
   LidarDevice *p_lidar = &lidars_[index];
+  // A lidar keeps streaming after the driver exits, so data arrives before the SDK reports the
+  // device and the driver configures it. Publishing only starts once it is configured: queuing
+  // until then only filled the ring buffer with stale frames (dropped once full).
+  if (p_lidar->connect_state != kConnectStateSampling) {
+    return;
+  }
   LidarDataQueue *queue = &p_lidar->data;
 
   if (nullptr == queue->storage_packet) {

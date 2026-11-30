@@ -184,11 +184,9 @@ void DriverNode::PublishMetrics()
 
 void DriverNode::PointCloudDataPollThread()
 {
-  // Initial delay before polling, cut short if the node is shutting down.
-  std::future_status status = future_.wait_for(std::chrono::seconds(3));
-  if (status == std::future_status::ready) {
-    return;
-  }
+  // No start-up delay: everything is initialized before this thread starts, and frames are
+  // queued from the first packet on (a delay overflowed the ring buffer and dropped them).
+  std::future_status status;
   do {
     publisher_->DistributePointCloudData();
     status = future_.wait_for(std::chrono::microseconds(0));
@@ -197,11 +195,9 @@ void DriverNode::PointCloudDataPollThread()
 
 void DriverNode::ImuDataPollThread()
 {
-  // Initial delay before polling, cut short if the node is shutting down.
-  std::future_status status = future_.wait_for(std::chrono::seconds(3));
-  if (status == std::future_status::ready) {
-    return;
-  }
+  // No start-up delay: everything is initialized before this thread starts, and frames are
+  // queued from the first packet on (a delay overflowed the ring buffer and dropped them).
+  std::future_status status;
   do {
     publisher_->DistributeImuData();
     status = future_.wait_for(std::chrono::microseconds(0));
