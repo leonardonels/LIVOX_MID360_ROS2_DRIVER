@@ -219,7 +219,7 @@ LiDAR network and runtime settings live in a json file under `config/`
 | ip                  | String | IP of the LiDAR to configure                                                                                         |         |
 | pcl_data_type       | Int    | 1 -- Cartesian (32 bit)<br>2 -- Cartesian (16 bit)<br>3 -- Spherical                                                 | 1       |
 | pattern_mode        | Int    | 0 -- non-repeating scan<br>1 -- repeating scan<br>2 -- repeating scan (low rate)                                     | 0       |
-| extrinsic_parameter |        | roll/pitch/yaw in degrees (float), x/y/z in mm (int)                                                                 |         |
+| extrinsic_parameter |        | Mounting of the LiDAR: roll/pitch/yaw in degrees (float), x/y/z in mm (int). Applied to points and IMU, see 4.1    | all 0   |
 
 To drive several LiDARs from one host, add one entry per LiDAR to `lidar_configs`.
 When they sit on different NICs, `host_net_info` can be an array, one object per host
@@ -239,6 +239,35 @@ interface, each with a `lidar_ip` list:
 ]
 ```
 
+### 4.1 Extrinsics and the IMU
+
+`extrinsic_parameter` moves the data from the sensor frame into a mounting frame (e.g. the
+robot base), published under `frame_id`:
+
+```
+p' = R * p + t      R = Rz(yaw) * Ry(pitch) * Rx(roll)   (degrees),   t = (x, y, z)   (mm)
+```
+
+| Stream | What the driver applies |
+| ------ | ----------------------- |
+| Points | `R` and `t`, in software while converting packets. `min_range` is measured before, on the raw sensor coordinates. |
+| IMU    | The same `R` to `angular_velocity` and `linear_acceleration`, so points and IMU agree. `t` is not applied: it does not change angular velocity, and its lever-arm effect on acceleration is not modelled. |
+
+* The values are also sent to the sensor as its install attitude
+  (`SetLivoxLidarInstallAttitude`). The Mid-360 stores it but does not apply it to its output
+  (checked with roll 90: points and IMU turn by 90 deg, not 180), so nothing is rotated twice.
+* A LiDAR that is not listed in `lidar_configs` has no extrinsics: points and IMU are
+  published in the sensor frame.
+* The IMU sits inside the sensor about (11.0, 23.3, -44.1) mm from the lidar origin; the driver
+  does not compensate this offset. To expose it, set `imu_frame_id` to its own frame and
+  publish the static transform `frame_id -> imu_frame_id`.
+* With `pcl_data_type` 2 (Cartesian 16 bit, cm), `x/y/z` are truncated to whole cm.
+
+Alternatively keep all extrinsics at 0 and publish the mounting as TF instead (URDF /
+`robot_state_publisher`, `base_link -> frame_id`): points and IMU then stay in the raw sensor
+frame and consumers take the mounting from TF. Use one or the other, not both, or the mounting
+is applied twice.
+
 ## 5. Code layout
 
 | Path                                   | Role                                                                                       |
@@ -247,7 +276,7 @@ interface, each with a `lidar_ip` list:
 | `src/livox_lidar_source.cpp`           | `LivoxLidarSource`: initializes Livox SDK2 from the json config, registers SDK callbacks   |
 | `src/lidar_data_source.cpp`            | `LidarDataSource`: per-lidar point/IMU queues filled by the SDK callbacks                  |
 | `src/lidar_publisher.cpp`              | `LidarPublisher`: drains the queues and publishes PointCloud2 / CustomMsg / Imu            |
-| `src/common/pub_handler.cpp`           | Raw SDK packets to point frames: extrinsics, frame batching at `publish_freq`              |
+| `src/common/pub_handler.cpp`           | Raw SDK packets to point frames: point filter, extrinsics (points and IMU), frame batching |
 | `src/common/driver_metrics.cpp`        | Pipeline performance counters (packet loss, queue depths, latencies) for `livox/metrics`   |
 | `src/common/`                          | Shared types (`common.h`), lidar/IMU queues, lidar index cache, semaphore                  |
 | `src/config/`                          | json config parsing (`lidar_summary_info`, `lidar_configs`)                                |
