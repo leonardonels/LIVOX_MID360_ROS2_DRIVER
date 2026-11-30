@@ -22,33 +22,30 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_DRIVER_NODE_H_
-#define LIVOX_MID360_ROS2_DRIVER_DRIVER_NODE_H_
+#ifndef LIVOX_MID360_DRIVER_COMMON_SEMAPHORE_H_
+#define LIVOX_MID360_DRIVER_COMMON_SEMAPHORE_H_
 
-#include "livox_mid360_ros2_driver/ros_headers.h"
+#include <mutex>
+#include <condition_variable>
 
 namespace livox_ros {
 
-class LidarPublisher;
-
-class DriverNode final : public rclcpp::Node {
+class Semaphore {
  public:
-  explicit DriverNode(const rclcpp::NodeOptions& options);
-  DriverNode(const DriverNode &) = delete;
-  ~DriverNode();
-  DriverNode &operator=(const DriverNode &) = delete;
+  explicit Semaphore(int count = 0) : count_(count) {
+  }
+  void Signal();
+  void Wait();
+  int GetCount() {
+    return count_;
+  }
 
  private:
-  void PointCloudDataPollThread();
-  void ImuDataPollThread();
-
-  std::unique_ptr<LidarPublisher> publisher_;
-  std::shared_ptr<std::thread> pointclouddata_poll_thread_;
-  std::shared_ptr<std::thread> imudata_poll_thread_;
-  std::shared_future<void> future_;
-  std::promise<void> exit_signal_;
+  std::mutex mutex_;
+  std::condition_variable cv_;
+  volatile int count_;
 };
 
-}  // namespace livox_ros
+} // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_DRIVER_NODE_H_
+#endif  // LIVOX_MID360_DRIVER_COMMON_SEMAPHORE_H_

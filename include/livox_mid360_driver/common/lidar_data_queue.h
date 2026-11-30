@@ -22,13 +22,13 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_COMMON_LIDAR_DATA_QUEUE_H_
-#define LIVOX_MID360_ROS2_DRIVER_COMMON_LIDAR_DATA_QUEUE_H_
+#ifndef LIVOX_MID360_DRIVER_COMMON_LIDAR_DATA_QUEUE_H_
+#define LIVOX_MID360_DRIVER_COMMON_LIDAR_DATA_QUEUE_H_
 
 #include <stdint.h>
 #include <vector>
 
-#include "livox_mid360_ros2_driver/common/common.h"
+#include "livox_mid360_driver/common/common.h"
 
 namespace livox_ros {
 
@@ -63,4 +63,4 @@ uint32_t QueuePushAny(LidarDataQueue *queue, uint8_t *data, const uint64_t base_
 
 }  // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_COMMON_LIDAR_DATA_QUEUE_H_
+#endif  // LIVOX_MID360_DRIVER_COMMON_LIDAR_DATA_QUEUE_H_

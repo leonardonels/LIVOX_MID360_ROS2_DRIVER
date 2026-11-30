@@ -22,30 +22,31 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_COMMON_SEMAPHORE_H_
-#define LIVOX_MID360_ROS2_DRIVER_COMMON_SEMAPHORE_H_
+#ifndef LIVOX_MID360_DRIVER_CONFIG_SUMMARY_CONFIG_PARSER_H_
+#define LIVOX_MID360_DRIVER_CONFIG_SUMMARY_CONFIG_PARSER_H_
 
-#include <mutex>
-#include <condition_variable>
+#include "livox_mid360_driver/common/common.h"
+
+#include "rapidjson/document.h"
+#include "rapidjson/filereadstream.h"
+#include "rapidjson/stringbuffer.h"
+
+#include <string>
+#include <vector>
 
 namespace livox_ros {
 
-class Semaphore {
+class SummaryConfigParser {
  public:
-  explicit Semaphore(int count = 0) : count_(count) {
-  }
-  void Signal();
-  void Wait();
-  int GetCount() {
-    return count_;
-  }
+  explicit SummaryConfigParser(const std::string& path);
+  ~SummaryConfigParser() {}
+
+  bool ParseSummaryInfo(LidarSummaryInfo& lidar_summary_info);
 
  private:
-  std::mutex mutex_;
-  std::condition_variable cv_;
-  volatile int count_;
+  const std::string path_;
 };
 
 } // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_COMMON_SEMAPHORE_H_
+#endif  // LIVOX_MID360_DRIVER_CONFIG_SUMMARY_CONFIG_PARSER_H_

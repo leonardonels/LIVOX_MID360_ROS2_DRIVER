@@ -22,32 +22,19 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_COMMON_CACHE_INDEX_H_
-#define LIVOX_MID360_ROS2_DRIVER_COMMON_CACHE_INDEX_H_
+#ifndef LIVOX_MID360_DRIVER_VERSION_H_
+#define LIVOX_MID360_DRIVER_VERSION_H_
 
-#include <mutex>
-#include <array>
-#include <map>
-#include <string>
+#define LIVOX_MID360_DRIVER_VER_MAJOR 1
+#define LIVOX_MID360_DRIVER_VER_MINOR 2
+#define LIVOX_MID360_DRIVER_VER_PATCH 8
 
-#include "livox_mid360_ros2_driver/common/common.h"
+#define GET_STRING(n) GET_STRING_DIRECT(n)
+#define GET_STRING_DIRECT(n) #n
 
-namespace livox_ros {
+#define LIVOX_MID360_DRIVER_VERSION_STRING                      \
+  GET_STRING(LIVOX_MID360_DRIVER_VER_MAJOR)                     \
+  "." GET_STRING(LIVOX_MID360_DRIVER_VER_MINOR) "." GET_STRING( \
+      LIVOX_MID360_DRIVER_VER_PATCH)
 
-class CacheIndex {
- public:
-  CacheIndex();
-  int8_t GetFreeIndex(const uint8_t livox_lidar_type, const uint32_t handle, uint8_t& index);
-  int8_t GetIndex(const uint8_t livox_lidar_type, const uint32_t handle, uint8_t& index);
-  int8_t GenerateIndexKey(const uint8_t livox_lidar_type, const uint32_t handle, std::string& key);
-  void ResetIndex(LidarDevice *lidar);
-
- private:
-  std::mutex index_mutex_;
-  std::map<std::string, uint8_t> map_index_; /* key:handle/slot, val:index */
-  std::array<bool, kMaxSourceLidar> index_cache_;
-};
-
-} // namespace livox_ros
-
-#endif  // LIVOX_MID360_ROS2_DRIVER_COMMON_CACHE_INDEX_H_
+#endif  // LIVOX_MID360_DRIVER_VERSION_H_

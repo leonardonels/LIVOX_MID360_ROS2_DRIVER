@@ -22,10 +22,10 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_CONFIG_LIDAR_CONFIG_PARSER_H_
-#define LIVOX_MID360_ROS2_DRIVER_CONFIG_LIDAR_CONFIG_PARSER_H_
+#ifndef LIVOX_MID360_DRIVER_CONFIG_LIDAR_CONFIG_PARSER_H_
+#define LIVOX_MID360_DRIVER_CONFIG_LIDAR_CONFIG_PARSER_H_
 
-#include "livox_mid360_ros2_driver/common/common.h"
+#include "livox_mid360_driver/common/common.h"
 
 #include "rapidjson/document.h"
 #include "rapidjson/filereadstream.h"
@@ -54,4 +54,4 @@ class LivoxLidarConfigParser {
 
 } // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_CONFIG_LIDAR_CONFIG_PARSER_H_
+#endif  // LIVOX_MID360_DRIVER_CONFIG_LIDAR_CONFIG_PARSER_H_

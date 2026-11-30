@@ -23,15 +23,15 @@
 //
 
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_LIDAR_DATA_SOURCE_H_
-#define LIVOX_MID360_ROS2_DRIVER_LIDAR_DATA_SOURCE_H_
+#ifndef LIVOX_MID360_DRIVER_LIDAR_DATA_SOURCE_H_
+#define LIVOX_MID360_DRIVER_LIDAR_DATA_SOURCE_H_
 
 #include <atomic>
 #include <map>
 
-#include "livox_mid360_ros2_driver/common/semaphore.h"
-#include "livox_mid360_ros2_driver/common/common.h"
-#include "livox_mid360_ros2_driver/common/cache_index.h"
+#include "livox_mid360_driver/common/semaphore.h"
+#include "livox_mid360_driver/common/common.h"
+#include "livox_mid360_driver/common/cache_index.h"
 
 namespace livox_ros {
 /**
@@ -75,4 +75,4 @@ class LidarDataSource {
 
 }  // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_LIDAR_DATA_SOURCE_H_
+#endif  // LIVOX_MID360_DRIVER_LIDAR_DATA_SOURCE_H_

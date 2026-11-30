@@ -22,11 +22,11 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_LIDAR_PUBLISHER_H_
-#define LIVOX_MID360_ROS2_DRIVER_LIDAR_PUBLISHER_H_
+#ifndef LIVOX_MID360_DRIVER_LIDAR_PUBLISHER_H_
+#define LIVOX_MID360_DRIVER_LIDAR_PUBLISHER_H_
 
-#include "livox_mid360_ros2_driver/driver_node.h"
-#include "livox_mid360_ros2_driver/lidar_data_source.h"
+#include "livox_mid360_driver/driver_node.h"
+#include "livox_mid360_driver/lidar_data_source.h"
 
 namespace livox_ros {
 
@@ -41,8 +41,8 @@ template <typename MessageT> using Publisher = rclcpp::Publisher<MessageT>;
 using PublisherPtr = std::shared_ptr<rclcpp::PublisherBase>;
 using PointCloud2 = sensor_msgs::msg::PointCloud2;
 using PointField = sensor_msgs::msg::PointField;
-using CustomMsg = livox_mid360_ros2_driver::msg::CustomMsg;
-using CustomPoint = livox_mid360_ros2_driver::msg::CustomPoint;
+using CustomMsg = livox_mid360_driver::msg::CustomMsg;
+using CustomPoint = livox_mid360_driver::msg::CustomPoint;
 using ImuMsg = sensor_msgs::msg::Imu;
 
 /** Drains the per-lidar queues of a LidarDataSource and publishes them as ROS messages. */
@@ -100,4 +100,4 @@ class LidarPublisher final {
 
 }  // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_LIDAR_PUBLISHER_H_
+#endif  // LIVOX_MID360_DRIVER_LIDAR_PUBLISHER_H_

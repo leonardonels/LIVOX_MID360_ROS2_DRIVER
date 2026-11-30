@@ -22,31 +22,19 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_CONFIG_SUMMARY_CONFIG_PARSER_H_
-#define LIVOX_MID360_ROS2_DRIVER_CONFIG_SUMMARY_CONFIG_PARSER_H_
+#ifndef LIVOX_MID360_DRIVER_CALLBACKS_LIDAR_COMMON_CALLBACK_H_
+#define LIVOX_MID360_DRIVER_CALLBACKS_LIDAR_COMMON_CALLBACK_H_
 
-#include "livox_mid360_ros2_driver/common/common.h"
-
-#include "rapidjson/document.h"
-#include "rapidjson/filereadstream.h"
-#include "rapidjson/stringbuffer.h"
-
-#include <string>
-#include <vector>
+#include "livox_mid360_driver/common/common.h"
 
 namespace livox_ros {
 
-class SummaryConfigParser {
+class LidarCommonCallback {
  public:
-  explicit SummaryConfigParser(const std::string& path);
-  ~SummaryConfigParser() {}
-
-  bool ParseSummaryInfo(LidarSummaryInfo& lidar_summary_info);
-
- private:
-  const std::string path_;
+  static void OnLidarPointClounCb(PointFrame* frame, void* client_data);
+  static void LidarImuDataCallback(ImuData* imu_data, void *client_data);
 };
 
 } // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_CONFIG_SUMMARY_CONFIG_PARSER_H_
+#endif  // LIVOX_MID360_DRIVER_CALLBACKS_LIDAR_COMMON_CALLBACK_H_

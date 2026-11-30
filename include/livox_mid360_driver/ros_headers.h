@@ -24,8 +24,8 @@
 
 // ROS 2 headers and logging macros used by the driver.
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_ROS_HEADERS_H_
-#define LIVOX_MID360_ROS2_DRIVER_ROS_HEADERS_H_
+#ifndef LIVOX_MID360_DRIVER_ROS_HEADERS_H_
+#define LIVOX_MID360_DRIVER_ROS_HEADERS_H_
 
 #include <thread>
 #include <future>
@@ -34,8 +34,8 @@
 #include <pcl_conversions/pcl_conversions.h>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <sensor_msgs/msg/imu.hpp>
-#include "livox_mid360_ros2_driver/msg/custom_point.hpp"
-#include "livox_mid360_ros2_driver/msg/custom_msg.hpp"
+#include "livox_mid360_driver/msg/custom_point.hpp"
+#include "livox_mid360_driver/msg/custom_msg.hpp"
 
 #define DRIVER_DEBUG(node, ...) RCLCPP_DEBUG((node).get_logger(), __VA_ARGS__)
 #define DRIVER_INFO(node, ...) RCLCPP_INFO((node).get_logger(), __VA_ARGS__)
@@ -49,4 +49,4 @@
 #define DRIVER_ERROR_EXTRA(node, EXTRA, ...) RCLCPP_ERROR_##EXTRA((node).get_logger(), __VA_ARGS__)
 #define DRIVER_FATAL_EXTRA(node, EXTRA, ...) RCLCPP_FATAL_##EXTRA((node).get_logger(), __VA_ARGS__)
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_ROS_HEADERS_H_
+#endif  // LIVOX_MID360_DRIVER_ROS_HEADERS_H_

@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "livox_mid360_ros2_driver/common/lidar_data_queue.h"
+#include "livox_mid360_driver/common/lidar_data_queue.h"
 
 namespace livox_ros {
 

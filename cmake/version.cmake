@@ -1,16 +1,16 @@
 #---------------------------------------------------------------------------------------
-# Get livox_mid360_ros2_driver version from include/livox_mid360_ros2_driver/version.h
+# Get livox_mid360_driver version from include/livox_mid360_driver/version.h
 #---------------------------------------------------------------------------------------
-file(READ "${CMAKE_CURRENT_LIST_DIR}/../include/livox_mid360_ros2_driver/version.h" LIVOX_MID360_ROS2_DRIVER_VERSION_FILE)
-string(REGEX MATCH "LIVOX_MID360_ROS2_DRIVER_VER_MAJOR ([0-9]+)" _  "${LIVOX_MID360_ROS2_DRIVER_VERSION_FILE}")
+file(READ "${CMAKE_CURRENT_LIST_DIR}/../include/livox_mid360_driver/version.h" LIVOX_MID360_DRIVER_VERSION_FILE)
+string(REGEX MATCH "LIVOX_MID360_DRIVER_VER_MAJOR ([0-9]+)" _  "${LIVOX_MID360_DRIVER_VERSION_FILE}")
 set(ver_major ${CMAKE_MATCH_1})
 
-string(REGEX MATCH "LIVOX_MID360_ROS2_DRIVER_VER_MINOR ([0-9]+)" _  "${LIVOX_MID360_ROS2_DRIVER_VERSION_FILE}")
+string(REGEX MATCH "LIVOX_MID360_DRIVER_VER_MINOR ([0-9]+)" _  "${LIVOX_MID360_DRIVER_VERSION_FILE}")
 set(ver_minor ${CMAKE_MATCH_1})
-string(REGEX MATCH "LIVOX_MID360_ROS2_DRIVER_VER_PATCH ([0-9]+)" _  "${LIVOX_MID360_ROS2_DRIVER_VERSION_FILE}")
+string(REGEX MATCH "LIVOX_MID360_DRIVER_VER_PATCH ([0-9]+)" _  "${LIVOX_MID360_DRIVER_VERSION_FILE}")
 set(ver_patch ${CMAKE_MATCH_1})
 
 if (NOT DEFINED ver_major OR NOT DEFINED ver_minor OR NOT DEFINED ver_patch)
-    message(FATAL_ERROR "Could not extract valid version from include/livox_mid360_ros2_driver/version.h")
+    message(FATAL_ERROR "Could not extract valid version from include/livox_mid360_driver/version.h")
 endif()
-set (LIVOX_MID360_ROS2_DRIVER_VERSION "${ver_major}.${ver_minor}.${ver_patch}")
+set (LIVOX_MID360_DRIVER_VERSION "${ver_major}.${ver_minor}.${ver_patch}")

@@ -29,8 +29,8 @@
 #include <chrono>
 #include <algorithm>
 
-#include "livox_mid360_ros2_driver/lidar_data_source.h"
-#include "livox_mid360_ros2_driver/common/lidar_data_queue.h"
+#include "livox_mid360_driver/lidar_data_source.h"
+#include "livox_mid360_driver/common/lidar_data_queue.h"
 
 namespace livox_ros {
 

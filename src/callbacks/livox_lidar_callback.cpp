@@ -22,7 +22,7 @@
 // SOFTWARE.
 //
 
-#include "livox_mid360_ros2_driver/callbacks/livox_lidar_callback.h"
+#include "livox_mid360_driver/callbacks/livox_lidar_callback.h"
 
 #include "livox_lidar_api.h"
 #include <string>

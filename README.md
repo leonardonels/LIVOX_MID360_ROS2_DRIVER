@@ -6,8 +6,8 @@ This is a fork of [Livox-SDK/livox_ros_driver2](https://github.com/Livox-SDK/liv
 trimmed to ROS 2 and Mid-360 LiDARs only (ROS 1, HAP and Avia2 support removed) and
 restructured for readability.
 
-**Package and message rename.** The ROS package is `livox_mid360_ros2_driver`, so the
-custom message type is `livox_mid360_ros2_driver/msg/CustomMsg` (upstream:
+**Package and message rename.** The ROS package is `livox_mid360_driver`, so the
+custom message type is `livox_mid360_driver/msg/CustomMsg` (upstream:
 `livox_ros_driver2/msg/CustomMsg`). Consumers of the custom format (e.g. FAST-LIO) must
 switch to the new type. To replay bags recorded with the upstream driver, keep a
 `livox_ros_driver2` messages package in the workspace; both can be built side by side.
@@ -26,14 +26,14 @@ Clone into a colcon workspace `src/` folder and build as a normal ROS 2 package:
 ```shell
 source /opt/ros/$ROS_DISTRO/setup.bash
 cd <ws>
-colcon build --packages-select livox_mid360_ros2_driver
+colcon build --packages-select livox_mid360_driver
 ```
 
 ## 3. Run
 
 ```shell
 source <ws>/install/setup.bash
-ros2 launch livox_mid360_ros2_driver msg_MID360_launch.py
+ros2 launch livox_mid360_driver msg_MID360_launch.py
 ```
 
 | Launch file               | Description                                                  |
@@ -178,7 +178,7 @@ interface, each with a `lidar_ip` list:
 | `src/common/`                          | Shared types (`common.h`), lidar/IMU queues, lidar index cache, semaphore                  |
 | `src/config/`                          | json config parsing (`lidar_summary_info`, `lidar_configs`)                                |
 | `src/callbacks/`                       | Livox SDK2 callbacks (device info, work mode, extrinsics, point/IMU data)                  |
-| `include/livox_mid360_ros2_driver/`    | Headers, mirroring `src/`                                                                  |
+| `include/livox_mid360_driver/`    | Headers, mirroring `src/`                                                                  |
 
 ## 6. Known issues
 

@@ -22,7 +22,7 @@
 // SOFTWARE.
 //
 
-#include "livox_mid360_ros2_driver/common/pub_handler.h"
+#include "livox_mid360_driver/common/pub_handler.h"
 #include "livox_lidar_api.h"
 #include <cstdlib>
 #include <chrono>

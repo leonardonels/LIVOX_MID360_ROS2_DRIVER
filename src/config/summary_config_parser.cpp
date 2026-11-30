@@ -22,7 +22,7 @@
 // SOFTWARE.
 //
 
-#include "livox_mid360_ros2_driver/config/summary_config_parser.h"
+#include "livox_mid360_driver/config/summary_config_parser.h"
 
 #include <iostream>
 #include <cstdio>

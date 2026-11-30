@@ -22,7 +22,7 @@
 // SOFTWARE.
 //
 
-#include "livox_mid360_ros2_driver/common/semaphore.h"
+#include "livox_mid360_driver/common/semaphore.h"
 
 namespace livox_ros {
 

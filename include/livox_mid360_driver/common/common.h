@@ -22,8 +22,8 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_COMMON_COMMON_H_
-#define LIVOX_MID360_ROS2_DRIVER_COMMON_COMMON_H_
+#ifndef LIVOX_MID360_DRIVER_COMMON_COMMON_H_
+#define LIVOX_MID360_DRIVER_COMMON_COMMON_H_
 
 #include <math.h>
 #include <stdint.h>
@@ -36,7 +36,7 @@
 #include <memory>
 #include <map>
 
-#include "livox_mid360_ros2_driver/common/imu_data_queue.h"
+#include "livox_mid360_driver/common/imu_data_queue.h"
 
 namespace livox_ros {
 
@@ -299,4 +299,4 @@ std::string ReplacePeriodByUnderline(std::string str);
 
 } // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_COMMON_COMMON_H_
+#endif  // LIVOX_MID360_DRIVER_COMMON_COMMON_H_

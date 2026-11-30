@@ -22,19 +22,33 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_VERSION_H_
-#define LIVOX_MID360_ROS2_DRIVER_VERSION_H_
+#ifndef LIVOX_MID360_DRIVER_DRIVER_NODE_H_
+#define LIVOX_MID360_DRIVER_DRIVER_NODE_H_
 
-#define LIVOX_MID360_ROS2_DRIVER_VER_MAJOR 1
-#define LIVOX_MID360_ROS2_DRIVER_VER_MINOR 2
-#define LIVOX_MID360_ROS2_DRIVER_VER_PATCH 8
+#include "livox_mid360_driver/ros_headers.h"
 
-#define GET_STRING(n) GET_STRING_DIRECT(n)
-#define GET_STRING_DIRECT(n) #n
+namespace livox_ros {
 
-#define LIVOX_MID360_ROS2_DRIVER_VERSION_STRING                      \
-  GET_STRING(LIVOX_MID360_ROS2_DRIVER_VER_MAJOR)                     \
-  "." GET_STRING(LIVOX_MID360_ROS2_DRIVER_VER_MINOR) "." GET_STRING( \
-      LIVOX_MID360_ROS2_DRIVER_VER_PATCH)
+class LidarPublisher;
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_VERSION_H_
+class DriverNode final : public rclcpp::Node {
+ public:
+  explicit DriverNode(const rclcpp::NodeOptions& options);
+  DriverNode(const DriverNode &) = delete;
+  ~DriverNode();
+  DriverNode &operator=(const DriverNode &) = delete;
+
+ private:
+  void PointCloudDataPollThread();
+  void ImuDataPollThread();
+
+  std::unique_ptr<LidarPublisher> publisher_;
+  std::shared_ptr<std::thread> pointclouddata_poll_thread_;
+  std::shared_ptr<std::thread> imudata_poll_thread_;
+  std::shared_future<void> future_;
+  std::promise<void> exit_signal_;
+};
+
+}  // namespace livox_ros
+
+#endif  // LIVOX_MID360_DRIVER_DRIVER_NODE_H_

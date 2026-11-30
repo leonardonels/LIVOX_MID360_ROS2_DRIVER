@@ -22,7 +22,7 @@
 // SOFTWARE.
 //
 
-#include "livox_mid360_ros2_driver/common/cache_index.h"
+#include "livox_mid360_driver/common/cache_index.h"
 #include "livox_lidar_def.h"
 
 namespace livox_ros {

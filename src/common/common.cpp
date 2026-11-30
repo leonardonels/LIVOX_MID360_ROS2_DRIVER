@@ -22,7 +22,7 @@
 // SOFTWARE.
 //
 
-#include "livox_mid360_ros2_driver/common/common.h"
+#include "livox_mid360_driver/common/common.h"
 #include <string.h>
 #include <arpa/inet.h>
 

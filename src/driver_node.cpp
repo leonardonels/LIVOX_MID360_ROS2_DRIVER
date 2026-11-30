@@ -22,14 +22,14 @@
 // SOFTWARE.
 //
 
-#include "livox_mid360_ros2_driver/driver_node.h"
+#include "livox_mid360_driver/driver_node.h"
 
 #include <algorithm>
 #include <chrono>
 
-#include "livox_mid360_ros2_driver/lidar_publisher.h"
-#include "livox_mid360_ros2_driver/livox_lidar_source.h"
-#include "livox_mid360_ros2_driver/version.h"
+#include "livox_mid360_driver/lidar_publisher.h"
+#include "livox_mid360_driver/livox_lidar_source.h"
+#include "livox_mid360_driver/version.h"
 
 namespace livox_ros {
 
@@ -37,7 +37,7 @@ DriverNode::DriverNode(const rclcpp::NodeOptions & node_options)
 : Node("livox_driver_node", node_options)
 {
   DRIVER_INFO(*this, "Livox Mid-360 ROS 2 driver version: %s",
-              LIVOX_MID360_ROS2_DRIVER_VERSION_STRING);
+              LIVOX_MID360_DRIVER_VERSION_STRING);
 
   int xfer_format = declare_parameter("xfer_format", static_cast<int>(kPointCloud2Msg));
   int multi_topic = declare_parameter("multi_topic", 0);

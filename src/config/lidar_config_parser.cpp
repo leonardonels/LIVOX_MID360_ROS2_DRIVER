@@ -22,7 +22,7 @@
 // SOFTWARE.
 //
 
-#include "livox_mid360_ros2_driver/config/lidar_config_parser.h"
+#include "livox_mid360_driver/config/lidar_config_parser.h"
 #include <iostream>
 
 namespace livox_ros {

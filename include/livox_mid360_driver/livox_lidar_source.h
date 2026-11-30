@@ -24,15 +24,15 @@
 
 /** Livox LiDAR data source, data from dependent lidar */
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_LIVOX_LIDAR_SOURCE_H_
-#define LIVOX_MID360_ROS2_DRIVER_LIVOX_LIDAR_SOURCE_H_
+#ifndef LIVOX_MID360_DRIVER_LIVOX_LIDAR_SOURCE_H_
+#define LIVOX_MID360_DRIVER_LIVOX_LIDAR_SOURCE_H_
 
 #include <memory>
 #include <mutex>
 #include <vector>
 
-#include "livox_mid360_ros2_driver/lidar_data_source.h"
-#include "livox_mid360_ros2_driver/common/common.h"
+#include "livox_mid360_driver/lidar_data_source.h"
+#include "livox_mid360_driver/common/common.h"
 
 #include "livox_lidar_def.h"
 
@@ -80,4 +80,4 @@ class LivoxLidarSource final : public LidarDataSource {
 
 }  // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_LIVOX_LIDAR_SOURCE_H_
+#endif  // LIVOX_MID360_DRIVER_LIVOX_LIDAR_SOURCE_H_

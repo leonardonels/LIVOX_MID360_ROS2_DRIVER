@@ -22,8 +22,8 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_COMMON_PUB_HANDLER_H_
-#define LIVOX_MID360_ROS2_DRIVER_COMMON_PUB_HANDLER_H_
+#ifndef LIVOX_MID360_DRIVER_COMMON_PUB_HANDLER_H_
+#define LIVOX_MID360_DRIVER_COMMON_PUB_HANDLER_H_
 
 #include <atomic>
 #include <cstring>
@@ -36,7 +36,7 @@
 #include <thread>
 
 #include "livox_lidar_api.h"
-#include "livox_mid360_ros2_driver/common/common.h"
+#include "livox_mid360_driver/common/common.h"
 
 namespace livox_ros {
 
@@ -135,4 +135,4 @@ PubHandler &pub_handler();
 
 }  // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_COMMON_PUB_HANDLER_H_
+#endif  // LIVOX_MID360_DRIVER_COMMON_PUB_HANDLER_H_

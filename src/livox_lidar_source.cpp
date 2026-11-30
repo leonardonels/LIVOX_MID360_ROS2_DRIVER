@@ -22,7 +22,7 @@
 // SOFTWARE.
 //
 
-#include "livox_mid360_ros2_driver/livox_lidar_source.h"
+#include "livox_mid360_driver/livox_lidar_source.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -31,14 +31,14 @@
 #include <thread>
 
 #include "livox_lidar_api.h"
-#include "livox_mid360_ros2_driver/common/common.h"
-#include "livox_mid360_ros2_driver/common/pub_handler.h"
+#include "livox_mid360_driver/common/common.h"
+#include "livox_mid360_driver/common/pub_handler.h"
 
-#include "livox_mid360_ros2_driver/config/summary_config_parser.h"
-#include "livox_mid360_ros2_driver/config/lidar_config_parser.h"
+#include "livox_mid360_driver/config/summary_config_parser.h"
+#include "livox_mid360_driver/config/lidar_config_parser.h"
 
-#include "livox_mid360_ros2_driver/callbacks/lidar_common_callback.h"
-#include "livox_mid360_ros2_driver/callbacks/livox_lidar_callback.h"
+#include "livox_mid360_driver/callbacks/lidar_common_callback.h"
+#include "livox_mid360_driver/callbacks/livox_lidar_callback.h"
 
 namespace livox_ros {
 

@@ -22,12 +22,12 @@
 // SOFTWARE.
 //
 
-#ifndef LIVOX_MID360_ROS2_DRIVER_CALLBACKS_LIVOX_LIDAR_CALLBACK_H_
-#define LIVOX_MID360_ROS2_DRIVER_CALLBACKS_LIVOX_LIDAR_CALLBACK_H_
+#ifndef LIVOX_MID360_DRIVER_CALLBACKS_LIVOX_LIDAR_CALLBACK_H_
+#define LIVOX_MID360_DRIVER_CALLBACKS_LIVOX_LIDAR_CALLBACK_H_
 
-#include "livox_mid360_ros2_driver/lidar_data_source.h"
-#include "livox_mid360_ros2_driver/livox_lidar_source.h"
-#include "livox_mid360_ros2_driver/common/common.h"
+#include "livox_mid360_driver/lidar_data_source.h"
+#include "livox_mid360_driver/livox_lidar_source.h"
+#include "livox_mid360_driver/common/common.h"
 
 
 namespace livox_ros {
@@ -66,4 +66,4 @@ class LivoxLidarCallback {
 
 } // namespace livox_ros
 
-#endif  // LIVOX_MID360_ROS2_DRIVER_CALLBACKS_LIVOX_LIDAR_CALLBACK_H_
+#endif  // LIVOX_MID360_DRIVER_CALLBACKS_LIVOX_LIDAR_CALLBACK_H_

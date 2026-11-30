@@ -1,7 +1,7 @@
 # Copyright(c) 2020 livoxtech limited.
 
 cmake_minimum_required(VERSION 3.14)
-project(livox_mid360_ros2_driver)
+project(livox_mid360_driver)
 
 # Default to C99
 if(NOT CMAKE_C_STANDARD)
@@ -19,8 +19,8 @@ endif()
 
 # Print version info
 include(cmake/version.cmake)
-project(${PROJECT_NAME} VERSION ${LIVOX_MID360_ROS2_DRIVER_VERSION} LANGUAGES CXX)
-message(STATUS "${PROJECT_NAME} version: ${LIVOX_MID360_ROS2_DRIVER_VERSION}")
+project(${PROJECT_NAME} VERSION ${LIVOX_MID360_DRIVER_VERSION} LANGUAGES CXX)
+message(STATUS "${PROJECT_NAME} version: ${LIVOX_MID360_DRIVER_VERSION}")
 
 # find dependencies
 find_package(ament_cmake_auto REQUIRED)
