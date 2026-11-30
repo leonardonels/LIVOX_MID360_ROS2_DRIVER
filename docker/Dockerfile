@@ -10,10 +10,11 @@ ARG ROS_DISTRO=humble
 FROM ros:${ROS_DISTRO}-ros-base AS build
 ARG ROS_DISTRO
 # Livox-SDK2 is not part of this repo: fetched from our fork at a pinned commit, for reproducible
-# images (c0796f0 = upstream Mid-360L support). Bump the ref to pick up fork changes, or build with
+# images (60b3d0f = upstream Mid-360L support + C-API-only exports, fixing the crash at exit). Bump
+# the ref to pick up fork changes, or build with
 # --build-arg LIVOX_SDK2_REF=master to follow the branch.
 ARG LIVOX_SDK2_REPO=https://github.com/leonardonels/LIVOX-SDK2.git
-ARG LIVOX_SDK2_REF=c0796f04c143143899c87a773d9f6b7136453c0b
+ARG LIVOX_SDK2_REF=60b3d0f23c27c64548ade8b6ff3215617eb4d768
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 WORKDIR /opt/livox_ws

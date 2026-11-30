@@ -258,13 +258,11 @@ interface, each with a `lidar_ip` list:
   (`index % line_num`) and the Mid-360L laser count is not documented, so it is not mapped
   yet (see the TODO in `src/common/pub_handler.cpp`). Only consumers that use `line`
   (e.g. FAST-LIO's `N_SCANS` filter) are affected.
-* **Crash (SIGBUS, exit code -7) at shutdown.** Seen on every Ctrl-C, both when Livox SDK2
-  failed to initialize (e.g. "bind failed" because the host IP in the config is not on this
-  machine) and after normal runs with a lidar streaming. Not yet investigated; data published
-  while running is unaffected.
-* **First ~1.4 s of point clouds dropped at startup.** The publisher threads wait 3 s before
-  polling while the 16-frame ring buffer fills in 1.6 s (at 10 Hz); visible as
-  `frames_dropped_total` in `livox/metrics`.
+* **Crash at shutdown (SIGSEGV / exit 139, or SIGBUS / -7) with an unpatched Livox-SDK2.**
+  Upstream SDK2 exports its bundled spdlog 1.3.1, which clashes with the spdlog ROS 2 loads; the
+  SDK logger is then destroyed by the wrong code at exit. Fixed in
+  [our SDK fork](https://github.com/leonardonels/LIVOX-SDK2) (export map, only the C API is
+  exported), which the Docker image and section 2.1 use.
 
 ## 7. FAQ
 
