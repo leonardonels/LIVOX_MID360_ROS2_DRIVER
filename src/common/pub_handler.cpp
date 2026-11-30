@@ -84,11 +84,17 @@ void PubHandler::AddLidarsExtParam(LidarExtParameter& lidar_param) {
   uint32_t id = 0;
   GetLidarId(lidar_param.lidar_type, lidar_param.handle, id);
   lidar_extrinsics_[id] = lidar_param;
+  // The IMU is published in the same frame as the points: same rotation (a translation does not
+  // apply to angular velocity, and its lever-arm effect on acceleration is not modelled).
+  ExtParameterDetailed imu_extrinsic = {};
+  ExtrinsicRotation(lidar_param.param, imu_extrinsic.rotation);
+  imu_extrinsics_[id] = imu_extrinsic;
 }
 
 void PubHandler::ClearAllLidarsExtrinsicParams() {
   std::unique_lock<std::mutex> lock(packet_mutex_);
   lidar_extrinsics_.clear();
+  imu_extrinsics_.clear();
 }
 
 void PubHandler::SetPointCloudsCallback(PointCloudsCallback cb, void* client_data) {
@@ -128,6 +134,7 @@ void PubHandler::OnLivoxLidarPointCloudCallback(uint32_t handle, const uint8_t d
       imu_data.acc_x = imu->acc_x;
       imu_data.acc_y = imu->acc_y;
       imu_data.acc_z = imu->acc_z;
+      self->RotateImu(handle, imu_data);
       self->imu_callback_(&imu_data, self->imu_client_data_);
     }
     return;
@@ -163,6 +170,26 @@ void PubHandler::OnLivoxLidarPointCloudCallback(uint32_t handle, const uint8_t d
     self->packet_condition_.notify_one();
 
   return;
+}
+
+void PubHandler::RotateImu(uint32_t handle, ImuData& imu) {
+  RotationMatrix r;
+  {
+    std::lock_guard<std::mutex> lock(packet_mutex_);
+    auto it = imu_extrinsics_.find(handle);
+    if (it == imu_extrinsics_.end()) {
+      return;  // lidar without configured extrinsics: published as measured
+    }
+    memcpy(r, it->second.rotation, sizeof(r));
+  }
+  const float gx = imu.gyro_x, gy = imu.gyro_y, gz = imu.gyro_z;
+  const float ax = imu.acc_x, ay = imu.acc_y, az = imu.acc_z;
+  imu.gyro_x = r[0][0] * gx + r[0][1] * gy + r[0][2] * gz;
+  imu.gyro_y = r[1][0] * gx + r[1][1] * gy + r[1][2] * gz;
+  imu.gyro_z = r[2][0] * gx + r[2][1] * gy + r[2][2] * gz;
+  imu.acc_x = r[0][0] * ax + r[0][1] * ay + r[0][2] * az;
+  imu.acc_y = r[1][0] * ax + r[1][1] * ay + r[1][2] * az;
+  imu.acc_z = r[2][0] * ax + r[2][1] * ay + r[2][2] * az;
 }
 
 void PubHandler::PublishPointCloud() {
@@ -291,6 +318,27 @@ uint64_t PubHandler::GetEthPacketTimestamp(uint8_t timestamp_type, uint8_t* time
   return std::chrono::high_resolution_clock::now().time_since_epoch().count();
 }
 
+void ExtrinsicRotation(const ExtParameter& param, RotationMatrix rotation) {
+  const double cos_roll = cos(static_cast<double>(param.roll * PI / 180.0));
+  const double cos_pitch = cos(static_cast<double>(param.pitch * PI / 180.0));
+  const double cos_yaw = cos(static_cast<double>(param.yaw * PI / 180.0));
+  const double sin_roll = sin(static_cast<double>(param.roll * PI / 180.0));
+  const double sin_pitch = sin(static_cast<double>(param.pitch * PI / 180.0));
+  const double sin_yaw = sin(static_cast<double>(param.yaw * PI / 180.0));
+
+  rotation[0][0] = cos_pitch * cos_yaw;
+  rotation[0][1] = sin_roll * sin_pitch * cos_yaw - cos_roll * sin_yaw;
+  rotation[0][2] = cos_roll * sin_pitch * cos_yaw + sin_roll * sin_yaw;
+
+  rotation[1][0] = cos_pitch * sin_yaw;
+  rotation[1][1] = sin_roll * sin_pitch * sin_yaw + cos_roll * cos_yaw;
+  rotation[1][2] = cos_roll * sin_pitch * sin_yaw - sin_roll * cos_yaw;
+
+  rotation[2][0] = -sin_pitch;
+  rotation[2][1] = sin_roll * cos_pitch;
+  rotation[2][2] = cos_roll * cos_pitch;
+}
+
 namespace {
 /** Euclidean norm of raw integer coordinates, in their unit (mm or cm). */
 inline double RawRange(int32_t x, int32_t y, int32_t z) {
@@ -389,24 +437,7 @@ void LidarPubHandler::SetLidarsExtParam(LidarExtParameter lidar_param) {
   extrinsic_.trans[1] = lidar_param.param.y;
   extrinsic_.trans[2] = lidar_param.param.z;
 
-  double cos_roll = cos(static_cast<double>(lidar_param.param.roll * PI / 180.0));
-  double cos_pitch = cos(static_cast<double>(lidar_param.param.pitch * PI / 180.0));
-  double cos_yaw = cos(static_cast<double>(lidar_param.param.yaw * PI / 180.0));
-  double sin_roll = sin(static_cast<double>(lidar_param.param.roll * PI / 180.0));
-  double sin_pitch = sin(static_cast<double>(lidar_param.param.pitch * PI / 180.0));
-  double sin_yaw = sin(static_cast<double>(lidar_param.param.yaw * PI / 180.0));
-
-  extrinsic_.rotation[0][0] = cos_pitch * cos_yaw;
-  extrinsic_.rotation[0][1] = sin_roll * sin_pitch * cos_yaw - cos_roll * sin_yaw;
-  extrinsic_.rotation[0][2] = cos_roll * sin_pitch * cos_yaw + sin_roll * sin_yaw;
-
-  extrinsic_.rotation[1][0] = cos_pitch * sin_yaw;
-  extrinsic_.rotation[1][1] = sin_roll * sin_pitch * sin_yaw + cos_roll * cos_yaw;
-  extrinsic_.rotation[1][2] = cos_roll * sin_pitch * sin_yaw - sin_roll * cos_yaw;
-
-  extrinsic_.rotation[2][0] = -sin_pitch;
-  extrinsic_.rotation[2][1] = sin_roll * cos_pitch;
-  extrinsic_.rotation[2][2] = cos_roll * cos_pitch;
+  ExtrinsicRotation(lidar_param.param, extrinsic_.rotation);
 
   is_set_extrinsic_params_ = true;
 }

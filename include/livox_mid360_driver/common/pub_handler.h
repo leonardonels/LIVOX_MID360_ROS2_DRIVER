@@ -53,6 +53,9 @@ struct PointFilter {
                                     on normal points too, never mask them). */
 };
 
+/** Rotation of the extrinsic roll/pitch/yaw (degrees), shared by the points and the IMU. */
+void ExtrinsicRotation(const ExtParameter& param, RotationMatrix rotation);
+
 class LidarPubHandler {
  public:
   explicit LidarPubHandler(const PointFilter& filter = PointFilter());
@@ -148,6 +151,9 @@ class PubHandler {
   std::map<uint32_t, std::unique_ptr<LidarPubHandler>> lidar_process_handlers_;
   std::map<uint32_t, std::vector<PointXyzlt>> points_;
   std::map<uint32_t, LidarExtParameter> lidar_extrinsics_;
+  std::map<uint32_t, ExtParameterDetailed> imu_extrinsics_;  /**< rotation only */
+  /** Rotates gyro and accel by the lidar's extrinsic rotation, as its points. */
+  void RotateImu(uint32_t handle, ImuData& imu);
   PointFilter point_filter_;
   static std::atomic<bool> is_timestamp_sync_;
   uint16_t lidar_listen_id_ = 0;
