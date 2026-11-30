@@ -25,18 +25,9 @@ message(STATUS "${PROJECT_NAME} version: ${LIVOX_MID360_DRIVER_VERSION}")
 # find dependencies
 find_package(ament_cmake_auto REQUIRED)
 ament_auto_find_build_dependencies()
-find_package(PCL REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(builtin_interfaces REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
-
-# check apr
-find_package(PkgConfig)
-pkg_check_modules(APR apr-1)
-if (APR_FOUND)
-  message(${APR_INCLUDE_DIRS})
-  message(${APR_LIBRARIES})
-endif (APR_FOUND)
 
 # generate custom msg headers
 set(LIVOX_INTERFACES ${PROJECT_NAME}_msgs)
@@ -67,10 +58,6 @@ find_path(LIVOX_LIDAR_SDK_INCLUDE_DIR
   PATH_SUFFIXES include
   REQUIRED)
 message(STATUS "Livox-SDK2: ${LIVOX_LIDAR_SDK_LIBRARY}")
-
-## PCL library
-link_directories(${PCL_LIBRARY_DIRS})
-add_definitions(${PCL_DEFINITIONS})
 
 # livox ros2 driver target
 ament_auto_add_library(${PROJECT_NAME} SHARED
@@ -103,16 +90,12 @@ target_link_libraries(${PROJECT_NAME} "${cpp_typesupport_target}")
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/3rdparty>
-  ${PCL_INCLUDE_DIRS}
-  ${APR_INCLUDE_DIRS}
   ${LIVOX_LIDAR_SDK_INCLUDE_DIR}
 )
 
 # link libraries
 target_link_libraries(${PROJECT_NAME}
   ${LIVOX_LIDAR_SDK_LIBRARY}
-  ${PCL_LIBRARIES}
-  ${APR_LIBRARIES}
 )
 
 rclcpp_components_register_node(${PROJECT_NAME}
