@@ -81,6 +81,11 @@ class LidarPublisher final {
 
   void InitImuMsg(const ImuData& imu_data, ImuMsg& imu_msg, uint64_t& timestamp);
 
+  /** Steady clock in ns if metrics are enabled, else 0 (skips the clock read). */
+  static uint64_t SteadyNowIfMetrics();
+  void RecordFramePublished(uint8_t index, const StoragePacket& pkg, uint64_t t_start,
+                            uint64_t t_converted);
+
   PublisherPtr CreatePublisher(uint8_t msg_type, std::string &topic_name, uint32_t queue_size);
   PublisherPtr GetCurrentPublisher(uint8_t index);
   PublisherPtr GetCurrentImuPublisher(uint8_t index);

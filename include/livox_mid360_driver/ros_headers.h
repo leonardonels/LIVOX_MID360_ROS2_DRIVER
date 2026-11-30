@@ -36,6 +36,7 @@
 #include <sensor_msgs/msg/imu.hpp>
 #include "livox_mid360_driver/msg/custom_point.hpp"
 #include "livox_mid360_driver/msg/custom_msg.hpp"
+#include "livox_mid360_driver/msg/driver_metrics.hpp"
 
 #define DRIVER_DEBUG(node, ...) RCLCPP_DEBUG((node).get_logger(), __VA_ARGS__)
 #define DRIVER_INFO(node, ...) RCLCPP_INFO((node).get_logger(), __VA_ARGS__)

@@ -12,6 +12,8 @@ publish_freq  = 10.0 # freqency of publish, 5.0, 10.0, 20.0, 50.0, etc.
 frame_id      = 'livox_frame'
 imu_frame_id  = ''         # '' - same as frame_id
 imu_acc_unit  = 'm/s2'     # 'm/s2' (REP 103) or 'g' (raw sensor unit)
+enable_metrics = True     # publish driver performance metrics on livox/metrics
+metrics_period = 1.0      # metrics window / publish period (s)
 
 cur_path = os.path.split(os.path.realpath(__file__))[0] + '/'
 cur_config_path = cur_path + '../config'
@@ -27,6 +29,8 @@ livox_ros2_params = [
     {"frame_id": frame_id},
     {"imu_frame_id": imu_frame_id},
     {"imu_acc_unit": imu_acc_unit},
+    {"enable_metrics": enable_metrics},
+    {"metrics_period": metrics_period},
     {"user_config_path": user_config_path},
 ]
 

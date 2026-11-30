@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <chrono>
 
+#include "livox_mid360_driver/common/driver_metrics.h"
 #include "livox_mid360_driver/lidar_publisher.h"
 #include "livox_mid360_driver/livox_lidar_source.h"
 #include "livox_mid360_driver/version.h"
@@ -47,6 +48,8 @@ DriverNode::DriverNode(const rclcpp::NodeOptions & node_options)
   std::string user_config_path = declare_parameter("user_config_path", "");
   std::string imu_frame_id = declare_parameter("imu_frame_id", "");
   std::string imu_acc_unit = declare_parameter("imu_acc_unit", "m/s2");
+  bool enable_metrics = declare_parameter("enable_metrics", true);
+  double metrics_period = declare_parameter("metrics_period", 1.0);
 
   if (xfer_format != kPointCloud2Msg && xfer_format != kLivoxCustomMsg) {
     DRIVER_ERROR(*this, "Unsupported xfer_format (%d): use 0 (PointCloud2) or 1 (CustomMsg). "
@@ -69,6 +72,15 @@ DriverNode::DriverNode(const rclcpp::NodeOptions & node_options)
   }
   DRIVER_INFO(*this, "IMU frame_id: %s, acceleration unit: %s",
               imu_frame_id.c_str(), imu_acc_unit.c_str());
+
+  if (enable_metrics) {
+    metrics_period = std::min(std::max(metrics_period, 0.1), 60.0);
+    metrics_pub_ = create_publisher<livox_mid360_driver::msg::DriverMetrics>("livox/metrics", 10);
+    driver_metrics().SetEnabled(true);
+    metrics_timer_ = create_wall_timer(std::chrono::duration<double>(metrics_period),
+                                       [this]() { PublishMetrics(); });
+    DRIVER_INFO(*this, "Publishing driver metrics on livox/metrics every %.1f s", metrics_period);
+  }
 
   future_ = exit_signal_.get_future();
 
@@ -103,6 +115,71 @@ DriverNode::~DriverNode() {
   }
   pointclouddata_poll_thread_->join();
   imudata_poll_thread_->join();
+}
+
+void DriverNode::PublishMetrics()
+{
+  const DriverMetricsSnapshot snap = driver_metrics().TakeSnapshot();
+  const double window = snap.window_s > 0.0 ? snap.window_s : 1.0;
+
+  livox_mid360_driver::msg::DriverMetrics msg;
+  msg.header.stamp = now();
+  msg.window_s = snap.window_s;
+  msg.raw_queue_max = snap.raw_queue_max;
+  msg.packet_process_us_mean = snap.packet_process_us.Mean();
+  msg.packet_process_us_max = snap.packet_process_us.max;
+
+  for (const LidarStats &s : snap.lidars) {
+    const LidarWindowStats &w = s.window;
+    livox_mid360_driver::msg::LidarMetrics m;
+    m.handle = s.handle;
+    m.ip = IpNumToString(s.handle);
+    m.time_sync = s.time_sync;
+
+    m.point_packet_rate = w.point_packets / window;
+    m.point_rate = w.points / window;
+    m.point_packets_lost = w.point_packets_lost;
+    m.point_packets_total = s.point_packets_total;
+    m.point_packets_lost_total = s.point_packets_lost_total;
+    m.imu_packet_rate = w.imu_packets / window;
+    m.imu_packets_lost = w.imu_packets_lost;
+    m.imu_packets_total = s.imu_packets_total;
+    m.imu_packets_lost_total = s.imu_packets_lost_total;
+
+    m.frame_rate = w.frames_stored / window;
+    m.frame_points_mean = w.frame_points.Mean();
+    m.frame_span_ms_mean = w.frame_span_ms.Mean();
+    m.frame_span_ms_max = w.frame_span_ms.max;
+    m.frames_dropped = w.frames_dropped;
+    m.frames_dropped_total = s.frames_dropped_total;
+    m.ring_used_max = w.ring_used_max;
+    m.ring_capacity = s.ring_capacity;
+
+    m.publish_rate = w.frames_published / window;
+    m.convert_ms_mean = w.convert_ms.Mean();
+    m.convert_ms_max = w.convert_ms.max;
+    m.publish_call_ms_mean = w.publish_call_ms.Mean();
+    m.publish_call_ms_max = w.publish_call_ms.max;
+    m.pipeline_ms_mean = w.pipeline_ms.Mean();
+    m.pipeline_ms_max = w.pipeline_ms.max;
+    m.cloud_age_ms_mean = w.cloud_age_ms.Mean();
+    m.cloud_age_ms_max = w.cloud_age_ms.max;
+
+    m.imu_publish_rate = w.imu_published / window;
+    m.imu_queue_max = w.imu_queue_max;
+    m.imu_age_ms_mean = w.imu_age_ms.Mean();
+    m.imu_age_ms_max = w.imu_age_ms.max;
+
+    if (w.frames_dropped > 0 || w.point_packets_lost > 0 || w.imu_packets_lost > 0) {
+      DRIVER_WARN(*this, "lidar %s: %lu point packets lost, %lu imu packets lost, "
+                  "%lu frames dropped in the last %.1f s", m.ip.c_str(),
+                  static_cast<unsigned long>(w.point_packets_lost),
+                  static_cast<unsigned long>(w.imu_packets_lost),
+                  static_cast<unsigned long>(w.frames_dropped), snap.window_s);
+    }
+    msg.lidars.push_back(std::move(m));
+  }
+  metrics_pub_->publish(msg);
 }
 
 void DriverNode::PointCloudDataPollThread()

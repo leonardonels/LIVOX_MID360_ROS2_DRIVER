@@ -188,6 +188,7 @@ typedef struct {
   uint64_t base_time;
   uint32_t points_num;
   std::vector<PointXyzlt> points;
+  uint64_t stored_steady_ns;  /**< steady clock when pushed into the ring buffer (metrics) */
 } StoragePacket;
 
 typedef struct {

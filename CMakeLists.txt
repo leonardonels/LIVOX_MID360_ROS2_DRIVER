@@ -43,6 +43,8 @@ set(LIVOX_INTERFACES ${PROJECT_NAME}_msgs)
 rosidl_generate_interfaces(${LIVOX_INTERFACES}
   "msg/CustomPoint.msg"
   "msg/CustomMsg.msg"
+  "msg/LidarMetrics.msg"
+  "msg/DriverMetrics.msg"
   DEPENDENCIES builtin_interfaces std_msgs
   LIBRARY_NAME ${PROJECT_NAME}
 )
@@ -83,6 +85,7 @@ ament_auto_add_library(${PROJECT_NAME} SHARED
   src/common/imu_data_queue.cpp
   src/common/semaphore.cpp
   src/common/pub_handler.cpp
+  src/common/driver_metrics.cpp
 
   src/config/summary_config_parser.cpp
   src/config/lidar_config_parser.cpp

@@ -31,6 +31,7 @@
 
 #include "livox_mid360_driver/lidar_data_source.h"
 #include "livox_mid360_driver/common/lidar_data_queue.h"
+#include "livox_mid360_driver/common/driver_metrics.h"
 
 namespace livox_ros {
 
@@ -93,6 +94,9 @@ void LidarDataSource::StorageImuData(ImuData* imu_data) {
   LidarDevice *p_lidar = &lidars_[index];
   LidarImuDataQueue* imu_queue = &p_lidar->imu_data;
   imu_queue->Push(imu_data);
+  if (driver_metrics().Enabled()) {
+    driver_metrics().OnImuStored(imu_data->handle, imu_queue->Size());
+  }
   if (!imu_queue->Empty()) {
     if (imu_semaphore_.GetCount() <= 0) {
       imu_semaphore_.Signal();
@@ -135,8 +139,22 @@ void LidarDataSource::PushLidarData(PointPacket* lidar_data, const uint8_t index
     printf("Lidar[%u] storage queue size: %u\n", index, queue_size);
   }
 
-  if (!QueueIsFull(queue)) {
-    QueuePushAny(queue, (uint8_t *)lidar_data, base_time);
+  DriverMetrics &metrics = driver_metrics();
+  const bool dropped = QueueIsFull(queue);
+  if (metrics.Enabled()) {
+    uint64_t span_ns = 0;
+    if (lidar_data->points_num > 1) {
+      const uint64_t first = lidar_data->points[0].offset_time;
+      const uint64_t last = lidar_data->points[lidar_data->points_num - 1].offset_time;
+      span_ns = last > first ? last - first : 0;
+    }
+    metrics.OnFrameStored(lidar_data->handle, lidar_data->points_num, span_ns, dropped,
+                          QueueUsedSize(queue) + (dropped ? 0 : 1), queue->size);
+  }
+
+  if (!dropped) {
+    QueuePushAny(queue, (uint8_t *)lidar_data, base_time,
+                 metrics.Enabled() ? DriverMetrics::SteadyNowNs() : 0);
     if (!QueueIsEmpty(queue)) {
       if (pcd_semaphore_.GetCount() <= 0) {
         pcd_semaphore_.Signal();

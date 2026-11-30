@@ -23,6 +23,7 @@
 //
 
 #include "livox_mid360_driver/common/pub_handler.h"
+#include "livox_mid360_driver/common/driver_metrics.h"
 #include "livox_lidar_api.h"
 #include <cstdlib>
 #include <chrono>
@@ -102,13 +103,17 @@ void PubHandler::OnLivoxLidarPointCloudCallback(uint32_t handle, const uint8_t d
     return;
   }
 
+  const bool is_imu = (data->data_type == kLivoxLidarImuData);
+  driver_metrics().OnPacket(handle, is_imu, data->udp_cnt, data->time_type,
+                            is_imu ? 0 : data->dot_num);
+
   if (data->time_type != kTimestampTypeNoSync) {
     is_timestamp_sync_.store(true);
   } else {
     is_timestamp_sync_.store(false);
   }
 
-  if (data->data_type == kLivoxLidarImuData) {
+  if (is_imu) {
     if (self->imu_callback_) {
       RawImuPoint* imu = (RawImuPoint*) data->data;
       ImuData imu_data;
@@ -152,6 +157,7 @@ void PubHandler::OnLivoxLidarPointCloudCallback(uint32_t handle, const uint8_t d
   {
     std::unique_lock<std::mutex> lock(self->packet_mutex_);
     self->raw_packet_queue_.push_back(packet);
+    driver_metrics().OnRawQueueDepth(self->raw_packet_queue_.size());
   }
     self->packet_condition_.notify_one();
 
@@ -254,8 +260,13 @@ void PubHandler::RawDataProcess() {
     if (lidar_extrinsics_.find(id) != lidar_extrinsics_.end()) {
         lidar_process_handlers_[id]->SetLidarsExtParam(lidar_extrinsics_[id]);
     }
+    const bool metrics = driver_metrics().Enabled();
+    const uint64_t t0 = metrics ? DriverMetrics::SteadyNowNs() : 0;
     process_handler->PointCloudProcess(raw_data);
     CheckTimer(id);
+    if (metrics) {
+      driver_metrics().OnPacketProcessed(DriverMetrics::SteadyNowNs() - t0);
+    }
   }
 }
 

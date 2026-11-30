@@ -41,12 +41,16 @@ class DriverNode final : public rclcpp::Node {
  private:
   void PointCloudDataPollThread();
   void ImuDataPollThread();
+  void PublishMetrics();
 
   std::unique_ptr<LidarPublisher> publisher_;
   std::shared_ptr<std::thread> pointclouddata_poll_thread_;
   std::shared_ptr<std::thread> imudata_poll_thread_;
   std::shared_future<void> future_;
   std::promise<void> exit_signal_;
+
+  rclcpp::Publisher<livox_mid360_driver::msg::DriverMetrics>::SharedPtr metrics_pub_;
+  rclcpp::TimerBase::SharedPtr metrics_timer_;
 };
 
 }  // namespace livox_ros

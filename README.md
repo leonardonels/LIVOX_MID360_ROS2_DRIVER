@@ -58,6 +58,8 @@ Set in the launch file:
 | frame_id         | Frame id of the published point clouds                                                                                              | livox_frame |
 | imu_frame_id     | Frame id of the published IMU messages. Empty -- same as `frame_id`                                                                 |         |
 | imu_acc_unit     | `m/s2` -- linear acceleration in m/s² (REP 103)<br>`g` -- raw sensor unit, as published by upstream livox_ros_driver2 (e.g. Point-LIO `acc_norm: 1.0`) | m/s2 |
+| enable_metrics   | Publish driver performance metrics on `livox/metrics` (see 3.3)                                                                    | true    |
+| metrics_period   | Metrics window and publish period (s), 0.1 to 60                                                                                    | 1.0     |
 | user_config_path | Path to the LiDAR json config (see section 4)                                                                                       |         |
 
 ### 3.2 Output formats
@@ -96,6 +98,32 @@ uint8   reflectivity    # 0~255
 uint8   tag             # livox tag
 uint8   line            # laser number in lidar
 ```
+
+### 3.3 Performance metrics
+
+With `enable_metrics` (default on) the driver publishes `livox_mid360_driver/msg/DriverMetrics`
+on `livox/metrics` every `metrics_period` seconds: one entry per lidar (`LidarMetrics`) covering
+every stage of the pipeline. See [msg/LidarMetrics.msg](msg/LidarMetrics.msg) for all fields.
+
+| Stage | Main fields | What to look for |
+| ----- | ----------- | ---------------- |
+| Network (SDK) | `point_packet_rate`, `point_rate`, `*_packets_lost` (gaps in the packet `udp_cnt`), `time_sync` | lost packets: NIC, switch, socket buffers (`net.core.rmem_max`) |
+| Raw queue | `raw_queue_max`, `packet_process_us_*` | `raw_queue_max` growing: the processing thread can't keep up (the queue is unbounded) |
+| Frame building | `frame_rate`, `frame_points_mean`, `frame_span_ms_*` | span should be about 1000 / `publish_freq` ms |
+| Ring buffer | `frames_dropped`, `ring_used_max` / `ring_capacity` | any drop: the publisher thread is too slow |
+| Publishing | `publish_rate`, `convert_ms_*`, `publish_call_ms_*`, `pipeline_ms_*`, `cloud_age_ms_*` | `cloud_age_ms` = how old the newest point is at publish time |
+| IMU | `imu_packet_rate` (about 200 Hz), `imu_publish_rate`, `imu_queue_max`, `imu_age_ms_*` | |
+
+The driver also logs a warning for every window with lost packets or dropped frames.
+`cloud_age_ms` and `imu_age_ms` compare the host clock against the point timestamps. They are
+meaningful without time sync (timestamps are then host receive times) or with PTP/GPS when the
+host is on the same time base; otherwise they show the clock offset.
+
+```bash
+ros2 topic echo /livox/metrics --field lidars
+```
+
+PlotJuggler can plot the fields directly (live, or from a bag that records `/livox/metrics`).
 
 ## 4. LiDAR config
 
@@ -177,6 +205,7 @@ interface, each with a `lidar_ip` list:
 | `src/lidar_data_source.cpp`            | `LidarDataSource`: per-lidar point/IMU queues filled by the SDK callbacks                  |
 | `src/lidar_publisher.cpp`              | `LidarPublisher`: drains the queues and publishes PointCloud2 / CustomMsg / Imu            |
 | `src/common/pub_handler.cpp`           | Raw SDK packets to point frames: extrinsics, frame batching at `publish_freq`              |
+| `src/common/driver_metrics.cpp`        | Pipeline performance counters (packet loss, queue depths, latencies) for `livox/metrics`   |
 | `src/common/`                          | Shared types (`common.h`), lidar/IMU queues, lidar index cache, semaphore                  |
 | `src/config/`                          | json config parsing (`lidar_summary_info`, `lidar_configs`)                                |
 | `src/callbacks/`                       | Livox SDK2 callbacks (device info, work mode, extrinsics, point/IMU data)                  |

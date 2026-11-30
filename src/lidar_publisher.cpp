@@ -29,6 +29,7 @@
 
 #include "livox_mid360_driver/common/common.h"
 #include "livox_mid360_driver/common/lidar_data_queue.h"
+#include "livox_mid360_driver/common/driver_metrics.h"
 
 namespace livox_ros {
 
@@ -143,10 +144,13 @@ void LidarPublisher::PublishPointcloud2(LidarDataQueue *queue, uint8_t index) {
       continue;
     }
 
+    const uint64_t t_start = SteadyNowIfMetrics();
     PointCloud2 cloud;
     uint64_t timestamp = 0;
     InitPointcloud2Msg(pkg, cloud, timestamp);
+    const uint64_t t_converted = SteadyNowIfMetrics();
     PublishPointcloud2Data(index, cloud);
+    RecordFramePublished(index, pkg, t_start, t_converted);
   }
 }
 
@@ -159,10 +163,13 @@ void LidarPublisher::PublishCustomPointcloud(LidarDataQueue *queue, uint8_t inde
       continue;
     }
 
+    const uint64_t t_start = SteadyNowIfMetrics();
     CustomMsg livox_msg;
     InitCustomMsg(livox_msg, pkg, index);
     FillPointsToCustomMsg(livox_msg, pkg);
+    const uint64_t t_converted = SteadyNowIfMetrics();
     PublishCustomPointData(livox_msg, index);
+    RecordFramePublished(index, pkg, t_start, t_converted);
   }
 }
 
@@ -318,6 +325,29 @@ void LidarPublisher::PublishImuData(LidarImuDataQueue& imu_data_queue, const uin
   Publisher<ImuMsg>::SharedPtr publisher_ptr = std::dynamic_pointer_cast<Publisher<ImuMsg>>(GetCurrentImuPublisher(index));
 
   publisher_ptr->publish(imu_msg);
+
+  if (driver_metrics().Enabled()) {
+    driver_metrics().OnImuPublished(imu_data.handle, DriverMetrics::SystemNowNs() -
+                                    static_cast<int64_t>(imu_data.time_stamp));
+  }
+}
+
+uint64_t LidarPublisher::SteadyNowIfMetrics() {
+  return driver_metrics().Enabled() ? DriverMetrics::SteadyNowNs() : 0;
+}
+
+void LidarPublisher::RecordFramePublished(uint8_t index, const StoragePacket& pkg,
+                                          uint64_t t_start, uint64_t t_converted) {
+  DriverMetrics &metrics = driver_metrics();
+  if (!metrics.Enabled() || t_start == 0) {
+    return;  // metrics off, or switched on mid-frame
+  }
+  const uint64_t t_published = DriverMetrics::SteadyNowNs();
+  const uint64_t pipeline_ns = pkg.stored_steady_ns ? t_published - pkg.stored_steady_ns : 0;
+  const int64_t age_ns = DriverMetrics::SystemNowNs() -
+                         static_cast<int64_t>(pkg.points.back().offset_time);
+  metrics.OnFramePublished(data_source_->lidars_[index].handle, t_converted - t_start,
+                           t_published - t_converted, pipeline_ns, age_ns);
 }
 
 std::shared_ptr<rclcpp::PublisherBase> LidarPublisher::CreatePublisher(uint8_t msg_type,
