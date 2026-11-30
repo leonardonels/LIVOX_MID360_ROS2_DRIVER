@@ -3,7 +3,7 @@
 #
 #   docker/build.sh                        # this machine's arch (x86 PC or Jetson), into local docker
 #   docker/build.sh --platform linux/arm64 # cross-build the Jetson image on x86 (QEMU, slow), local
-#   IMAGE=ghcr.io/<org>/livox-mid360-driver:humble docker/build.sh --multi --push
+#   docker/build.sh --multi --push
 #                                          # amd64 + arm64 in one multi-arch tag, pushed to a registry
 #
 # Cross-building needs QEMU binfmt handlers on the host, once per boot:
@@ -11,7 +11,7 @@
 # --multi needs a registry: a multi-arch image can't be loaded into the local docker store.
 set -euo pipefail
 
-IMAGE=${IMAGE:-livox-mid360-driver:humble}
+IMAGE=${IMAGE:-ghcr.io/leonardonels/livox_mid360_ros2_driver:humble}
 ROS_DISTRO=${ROS_DISTRO:-humble}
 BUILDER=livox-multiarch
 PLATFORM=""

@@ -38,35 +38,36 @@ an unoptimized build is about 8x slower converting point clouds.
 ### 2.2 Docker (x86_64 and Jetson arm64)
 
 [docker/](docker/) holds a multi-arch image (ROS 2 Humble, Livox-SDK2 fetched at a pinned
-commit, no CUDA needed) and a compose file. Everything runs from the `docker/` folder:
+commit, no CUDA needed) and a compose file. GitHub Actions builds it for amd64 and arm64 on every
+push to `master` and publishes one tag that pulls the right architecture on a PC or a Jetson:
+
+```shell
+docker pull ghcr.io/leonardonels/livox_mid360_ros2_driver:humble
+```
+
+Run it with compose from the `docker/` folder (only `docker/` and a lidar json are needed on the
+robot):
 
 ```shell
 cd docker
-./build.sh                  # build for this machine: x86 PC -> amd64, Jetson -> arm64
+docker compose pull         # or ./build.sh to build locally for this machine's architecture
 docker compose up -d        # start the driver (host network), restarts with the machine
 docker compose logs -f
 docker compose down
 ```
 
-Settings (lidar json, `xfer_format`, frame ids, ROS domain, image name) go in `docker/.env`,
-see [docker/.env.example](docker/.env.example). The json is mounted into the container, so
-config changes need only `docker compose restart`.
+Settings (lidar json, `xfer_format`, frame ids, ROS domain, image) go in `docker/.env`, see
+[docker/.env.example](docker/.env.example). The json is mounted into the container, so config
+changes need only `docker compose restart`.
 
 The container uses a UDP-only Fast DDS profile so that other containers/users can receive its
 topics (shared memory fails across UIDs). The host still needs the network setup from section 4
 and, with ufw, `sudo ufw allow in on <lidar_nic> from 192.168.1.0/24 proto udp`.
 
-Building the other architecture or publishing an image to `docker pull` on the robot:
-
-```shell
-# once per boot on the x86 PC: QEMU handlers to emulate arm64 (cross-builds are slow)
-docker run --privileged --rm tonistiigi/binfmt --install arm64
-./build.sh --platform linux/arm64                    # Jetson image into the local docker
-IMAGE=<registry>/livox-mid360-driver:humble ./build.sh --multi --push   # amd64+arm64, one tag
-```
-
-then set `LIVOX_IMAGE=<registry>/livox-mid360-driver:humble` in `docker/.env` on the robot and
-`docker compose pull && docker compose up -d`.
+Published tags: `humble` and `latest` (master), `<version>` (git tags `vX.Y.Z`), `sha-<commit>`.
+See [.github/workflows/docker.yml](.github/workflows/docker.yml). Building locally for the other
+architecture needs QEMU (`docker run --privileged --rm tonistiigi/binfmt --install arm64`, once
+per boot), then `./build.sh --platform linux/arm64`.
 
 ## 3. Run
 

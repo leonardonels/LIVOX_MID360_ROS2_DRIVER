@@ -8,7 +8,7 @@ name: livox-mid360-driver   # own project name: the folder name "docker" is too 
 
 services:
   livox-driver:
-    image: ${LIVOX_IMAGE:-livox-mid360-driver:humble}
+    image: ${LIVOX_IMAGE:-ghcr.io/leonardonels/livox_mid360_ros2_driver:humble}
     build:
       context: ..
       dockerfile: docker/Dockerfile

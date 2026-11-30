@@ -38,6 +38,10 @@ RUN source "/opt/ros/${ROS_DISTRO}/setup.bash" \
 FROM ros:${ROS_DISTRO}-ros-core AS runtime
 ARG ROS_DISTRO
 ENV ROS_DISTRO=${ROS_DISTRO}
+# Links the ghcr.io package to its repository (README, permissions) on GitHub.
+LABEL org.opencontainers.image.source="https://github.com/leonardonels/LIVOX_MID360_ROS2_DRIVER" \
+      org.opencontainers.image.description="Livox Mid-360 ROS 2 driver (amd64, arm64/Jetson)" \
+      org.opencontainers.image.licenses="MIT"
 
 COPY --from=build /opt/livox_ws/install /opt/livox_ws/install
 COPY docker/fastdds_udp.xml /etc/livox/fastdds_udp.xml
