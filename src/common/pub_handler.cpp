@@ -25,6 +25,7 @@
 #include "livox_mid360_driver/common/pub_handler.h"
 #include "livox_mid360_driver/common/driver_metrics.h"
 #include "livox_lidar_api.h"
+#include <cmath>
 #include <cstdlib>
 #include <chrono>
 #include <iostream>
@@ -254,7 +255,7 @@ void PubHandler::RawDataProcess() {
     uint32_t id = 0;
     GetLidarId(raw_data.lidar_type, raw_data.handle, id);
     if (lidar_process_handlers_.find(id) == lidar_process_handlers_.end()) {
-      lidar_process_handlers_[id].reset(new LidarPubHandler());
+      lidar_process_handlers_[id].reset(new LidarPubHandler(point_filter_));
     }
     auto &process_handler = lidar_process_handlers_[id];
     if (lidar_extrinsics_.find(id) != lidar_extrinsics_.end()) {
@@ -290,9 +291,37 @@ uint64_t PubHandler::GetEthPacketTimestamp(uint8_t timestamp_type, uint8_t* time
   return std::chrono::high_resolution_clock::now().time_since_epoch().count();
 }
 
+namespace {
+/** Euclidean norm of raw integer coordinates, in their unit (mm or cm). */
+inline double RawRange(int32_t x, int32_t y, int32_t z) {
+  return std::sqrt(static_cast<double>(x) * x + static_cast<double>(y) * y +
+                   static_cast<double>(z) * z);
+}
+}  // namespace
+
 /*******************************/
 /*  LidarPubHandler Definitions*/
-LidarPubHandler::LidarPubHandler() : is_set_extrinsic_params_(false) {}
+LidarPubHandler::LidarPubHandler(const PointFilter& filter)
+    : is_set_extrinsic_params_(false), filter_(filter) {}
+
+bool LidarPubHandler::Drop(double range_m, uint8_t tag, FilterCounts& counts) const {
+  // !(a > b) also drops NaN ranges
+  if (filter_.min_range > 0.0 && !(range_m > filter_.min_range)) {
+    ++counts.range;
+    return true;
+  }
+  if ((tag & filter_.noise_tag_mask) != 0) {
+    ++counts.noise;
+    return true;
+  }
+  return false;
+}
+
+void LidarPubHandler::ReportFiltered(const RawPacket& pkt, const FilterCounts& counts) const {
+  if (driver_metrics().Enabled() && (counts.range || counts.noise)) {
+    driver_metrics().OnPointsFiltered(pkt.handle, counts.range, counts.noise);
+  }
+}
 
 uint64_t LidarPubHandler::GetLidarBaseTime() {
   if (points_clouds_.empty()) {
@@ -385,7 +414,11 @@ void LidarPubHandler::SetLidarsExtParam(LidarExtParameter lidar_param) {
 void LidarPubHandler::ProcessCartesianHighPoint(RawPacket & pkt) {
   LivoxLidarCartesianHighRawPoint* raw = (LivoxLidarCartesianHighRawPoint*)pkt.raw_data.data();
   PointXyzlt point = {};
+  FilterCounts filtered;
   for (uint32_t i = 0; i < pkt.point_num; i++) {
+    if (Drop(RawRange(raw[i].x, raw[i].y, raw[i].z) / 1000.0, raw[i].tag, filtered)) {
+      continue;
+    }
     if (pkt.extrinsic_enable) {
       point.x = raw[i].x / 1000.0;
       point.y = raw[i].y / 1000.0;
@@ -408,12 +441,17 @@ void LidarPubHandler::ProcessCartesianHighPoint(RawPacket & pkt) {
     std::lock_guard<std::mutex> lock(mutex_);
     points_clouds_.push_back(point);
   }
+  ReportFiltered(pkt, filtered);
 }
 
 void LidarPubHandler::ProcessCartesianLowPoint(RawPacket & pkt) {
   LivoxLidarCartesianLowRawPoint* raw = (LivoxLidarCartesianLowRawPoint*)pkt.raw_data.data();
   PointXyzlt point = {};
+  FilterCounts filtered;
   for (uint32_t i = 0; i < pkt.point_num; i++) {
+    if (Drop(RawRange(raw[i].x, raw[i].y, raw[i].z) / 100.0, raw[i].tag, filtered)) {
+      continue;
+    }
     if (pkt.extrinsic_enable) {
       point.x = raw[i].x / 100.0;
       point.y = raw[i].y / 100.0;
@@ -436,12 +474,17 @@ void LidarPubHandler::ProcessCartesianLowPoint(RawPacket & pkt) {
     std::lock_guard<std::mutex> lock(mutex_);
     points_clouds_.push_back(point);
   }
+  ReportFiltered(pkt, filtered);
 }
 
 void LidarPubHandler::ProcessSphericalPoint(RawPacket& pkt) {
   LivoxLidarSpherPoint* raw = (LivoxLidarSpherPoint*)pkt.raw_data.data();
   PointXyzlt point = {};
+  FilterCounts filtered;
   for (uint32_t i = 0; i < pkt.point_num; i++) {
+    if (Drop(raw[i].depth / 1000.0, raw[i].tag, filtered)) {
+      continue;
+    }
     double radius = raw[i].depth / 1000.0;
     double theta = raw[i].theta / 100.0 / 180 * PI;
     double phi = raw[i].phi / 100.0 / 180 * PI;
@@ -471,6 +514,7 @@ void LidarPubHandler::ProcessSphericalPoint(RawPacket& pkt) {
     std::lock_guard<std::mutex> lock(mutex_);
     points_clouds_.push_back(point);
   }
+  ReportFiltered(pkt, filtered);
 }
 
 
@@ -480,7 +524,13 @@ void LidarPubHandler::ProcessDoubleEchoPoint(RawPacket& pkt)
   PointXyzlt point1 = {};
   PointXyzlt point2 = {};
   // uint32_t index = 0;
+  FilterCounts filtered;
   for (uint32_t i = 0; i < pkt.point_num; i++) {
+    const bool keep1 = !Drop(RawRange(raw[i].x1, raw[i].y1, raw[i].z1) / 1000.0, raw[i].tag1, filtered);
+    const bool keep2 = !Drop(RawRange(raw[i].x2, raw[i].y2, raw[i].z2) / 1000.0, raw[i].tag2, filtered);
+    if (!keep1 && !keep2) {
+      continue;
+    }
     if (pkt.extrinsic_enable) {
       point1.x = raw[i].x1 / 1000.0;
       point1.y = raw[i].y1 / 1000.0;
@@ -520,8 +570,13 @@ void LidarPubHandler::ProcessDoubleEchoPoint(RawPacket& pkt)
     point2.tag = raw[i].tag2;
     point2.offset_time = pkt.time_stamp + i * pkt.point_interval;
     std::lock_guard<std::mutex> lock(mutex_);
-    points_clouds_.push_back(point1);
-    points_clouds_.push_back(point2);
+    if (keep1) {
+      points_clouds_.push_back(point1);
+    }
+    if (keep2) {
+      points_clouds_.push_back(point2);
+    }
   }
+  ReportFiltered(pkt, filtered);
 }
 } // namespace livox_ros

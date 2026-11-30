@@ -77,6 +77,14 @@ void DriverMetrics::OnPacket(uint32_t handle, bool imu, uint16_t udp_cnt, uint8_
   }
 }
 
+void DriverMetrics::OnPointsFiltered(uint32_t handle, uint32_t range, uint32_t noise) {
+  if (!Enabled()) return;
+  std::lock_guard<std::mutex> lock(mutex_);
+  LidarWindowStats &w = Lidar(handle).window;
+  w.points_filtered_range += range;
+  w.points_filtered_noise += noise;
+}
+
 void DriverMetrics::OnRawQueueDepth(size_t depth) {
   if (!Enabled()) return;
   std::lock_guard<std::mutex> lock(mutex_);

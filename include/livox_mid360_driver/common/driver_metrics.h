@@ -40,6 +40,9 @@ struct LidarWindowStats {
   uint64_t points = 0;
   uint64_t imu_packets = 0;
   uint64_t imu_packets_lost = 0;
+  // point filter (min_range, noise_tag_mask)
+  uint64_t points_filtered_range = 0;
+  uint64_t points_filtered_noise = 0;
   // frame building
   uint64_t frames_stored = 0;
   uint64_t frames_dropped = 0;
@@ -94,6 +97,8 @@ class DriverMetrics {
   void OnPacket(uint32_t handle, bool imu, uint16_t udp_cnt, uint8_t time_type, uint32_t points);
   /** SDK callback: raw packet queue depth right after a push. */
   void OnRawQueueDepth(size_t depth);
+  /** Processing thread: points of one packet dropped by min_range / noise_tag_mask. */
+  void OnPointsFiltered(uint32_t handle, uint32_t range, uint32_t noise);
   /** Processing thread: decode + frame check time of one packet. */
   void OnPacketProcessed(uint64_t elapsed_ns);
   /** Frame handed to the per-lidar ring buffer (or dropped because it was full). */

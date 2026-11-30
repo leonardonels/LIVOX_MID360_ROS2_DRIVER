@@ -14,6 +14,8 @@ imu_frame_id  = ''         # '' - same as frame_id
 imu_acc_unit  = 'm/s2'     # 'm/s2' (REP 103) or 'g' (raw sensor unit)
 enable_metrics = True     # publish driver performance metrics on livox/metrics
 metrics_period = 1.0      # metrics window / publish period (s)
+min_range     = 0.1        # drop points closer than this (m), incl. no-returns; 0 keeps all
+noise_tag_mask = 0x0F      # drop points with (tag & mask) != 0 (0x0F glue + rain/fog/dust; 0 keeps all)
 
 cur_path = os.path.split(os.path.realpath(__file__))[0] + '/'
 cur_config_path = cur_path + '../config'
@@ -30,6 +32,8 @@ livox_ros2_params = [
     {"imu_acc_unit": imu_acc_unit},
     {"enable_metrics": enable_metrics},
     {"metrics_period": metrics_period},
+    {"min_range": min_range},
+    {"noise_tag_mask": noise_tag_mask},
     {"user_config_path": user_config_path},
 ]
 

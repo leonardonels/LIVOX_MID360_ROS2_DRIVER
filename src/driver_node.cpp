@@ -28,6 +28,7 @@
 #include <chrono>
 
 #include "livox_mid360_driver/common/driver_metrics.h"
+#include "livox_mid360_driver/common/pub_handler.h"
 #include "livox_mid360_driver/lidar_publisher.h"
 #include "livox_mid360_driver/livox_lidar_source.h"
 #include "livox_mid360_driver/version.h"
@@ -49,6 +50,8 @@ DriverNode::DriverNode(const rclcpp::NodeOptions & node_options)
   std::string imu_frame_id = declare_parameter("imu_frame_id", "");
   std::string imu_acc_unit = declare_parameter("imu_acc_unit", "m/s2");
   bool enable_metrics = declare_parameter("enable_metrics", true);
+  double min_range = declare_parameter("min_range", 0.1);
+  int noise_tag_mask = declare_parameter("noise_tag_mask", 0x0F);
   double metrics_period = declare_parameter("metrics_period", 1.0);
 
   if (xfer_format != kPointCloud2Msg && xfer_format != kLivoxCustomMsg) {
@@ -81,6 +84,23 @@ DriverNode::DriverNode(const rclcpp::NodeOptions & node_options)
                                        [this]() { PublishMetrics(); });
     DRIVER_INFO(*this, "Publishing driver metrics on livox/metrics every %.1f s", metrics_period);
   }
+
+  // Point filter, same rules as the old fnc_tools livox_relay: below min_range (incl. no-returns
+  // at 0,0,0) and noise-tagged points are dropped while converting packets.
+  if (min_range < 0.0) {
+    min_range = 0.0;
+  }
+  if (noise_tag_mask < 0 || noise_tag_mask > 0xFF) {
+    DRIVER_ERROR(*this, "Unsupported noise_tag_mask (%d): use 0..255. Falling back to 0x0F.",
+                 noise_tag_mask);
+    noise_tag_mask = 0x0F;
+  }
+  PointFilter point_filter;
+  point_filter.min_range = min_range;
+  point_filter.noise_tag_mask = static_cast<uint8_t>(noise_tag_mask);
+  pub_handler().SetPointFilter(point_filter);
+  DRIVER_INFO(*this, "Point filter: min_range %.2f m, noise_tag_mask 0x%02X", min_range,
+              noise_tag_mask);
 
   future_ = exit_signal_.get_future();
 
@@ -145,6 +165,9 @@ void DriverNode::PublishMetrics()
     m.imu_packets_lost = w.imu_packets_lost;
     m.imu_packets_total = s.imu_packets_total;
     m.imu_packets_lost_total = s.imu_packets_lost_total;
+
+    m.points_filtered_range_rate = w.points_filtered_range / window;
+    m.points_filtered_noise_rate = w.points_filtered_noise / window;
 
     m.frame_rate = w.frames_stored / window;
     m.frame_points_mean = w.frame_points.Mean();

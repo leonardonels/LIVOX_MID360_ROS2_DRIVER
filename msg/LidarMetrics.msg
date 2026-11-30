@@ -21,6 +21,10 @@ uint64 imu_packets_lost
 uint64 imu_packets_total
 uint64 imu_packets_lost_total
 
+# --- Point filter (min_range, noise_tag_mask): points dropped before frame building.
+float64 points_filtered_range_rate  # points/s closer than min_range (incl. no-returns at 0,0,0)
+float64 points_filtered_noise_rate  # points/s with (tag & noise_tag_mask) != 0
+
 # --- Frame building (processing thread -> per-lidar ring buffer)
 float64 frame_rate              # frames/s stored in the ring buffer
 float64 frame_points_mean

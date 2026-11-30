@@ -40,9 +40,22 @@
 
 namespace livox_ros {
 
+/**
+ * Points dropped while converting a packet, before they enter a frame (DriverNode parameters
+ * min_range, noise_tag_mask). Same rules as the old fnc_tools livox_relay.
+ */
+struct PointFilter {
+  double min_range = 0.0;      /**< m from the sensor origin (raw coordinates); 0 keeps all.
+                                    No-returns are (0, 0, 0), so any min_range > 0 drops them. */
+  uint8_t noise_tag_mask = 0;  /**< drop if (tag & mask) != 0. Mid-360 tag: 2-bit confidence
+                                    fields, bit 0-1 glue between objects, bit 2-3 rain/fog/dust,
+                                    bit 4-5 other (0 = normal); bit 6-7 reserved (set by the sensor
+                                    on normal points too, never mask them). */
+};
+
 class LidarPubHandler {
  public:
-  LidarPubHandler();
+  explicit LidarPubHandler(const PointFilter& filter = PointFilter());
   ~ LidarPubHandler() {}
 
   void PointCloudProcess(RawPacket& pkt);
@@ -70,6 +83,12 @@ class LidarPubHandler {
   };
   std::mutex mutex_;
   std::atomic_bool is_set_extrinsic_params_;
+
+  struct FilterCounts { uint32_t range = 0; uint32_t noise = 0; };
+  /** true if the point is dropped; range_m from the raw sensor coordinates (before extrinsics). */
+  bool Drop(double range_m, uint8_t tag, FilterCounts& counts) const;
+  void ReportFiltered(const RawPacket& pkt, const FilterCounts& counts) const;
+  PointFilter filter_;
 };
 
 class PubHandler {
@@ -86,6 +105,8 @@ class PubHandler {
   void RequestExit();
   void Init();
   void SetPointCloudConfig(const double publish_freq);
+  /** Call before the first packet arrives (before the SDK is started). */
+  void SetPointFilter(const PointFilter& filter) { point_filter_ = filter; }
   void SetPointCloudsCallback(PointCloudsCallback cb, void* client_data);
   void AddLidarsExtParam(LidarExtParameter& extrinsic_params);
   void ClearAllLidarsExtrinsicParams();
@@ -127,6 +148,7 @@ class PubHandler {
   std::map<uint32_t, std::unique_ptr<LidarPubHandler>> lidar_process_handlers_;
   std::map<uint32_t, std::vector<PointXyzlt>> points_;
   std::map<uint32_t, LidarExtParameter> lidar_extrinsics_;
+  PointFilter point_filter_;
   static std::atomic<bool> is_timestamp_sync_;
   uint16_t lidar_listen_id_ = 0;
 };

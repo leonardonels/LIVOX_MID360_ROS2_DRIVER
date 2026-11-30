@@ -101,6 +101,8 @@ Set in the launch file:
 | imu_acc_unit     | `m/s2` -- linear acceleration in m/s² (REP 103)<br>`g` -- raw sensor unit, as published by upstream livox_ros_driver2 (e.g. Point-LIO `acc_norm: 1.0`) | m/s2 |
 | enable_metrics   | Publish driver performance metrics on `livox/metrics` (see 3.3)                                                                    | true    |
 | metrics_period   | Metrics window and publish period (s), 0.1 to 60                                                                                    | 1.0     |
+| min_range        | Drop points closer than this (m, from the sensor origin), including no-returns, which the sensor sends as (0, 0, 0). 0 keeps all | 0.1 |
+| noise_tag_mask   | Drop points with `(tag & mask) != 0`. Mid-360 tag: bit 0-1 glue between objects, bit 2-3 rain/fog/dust, bit 4-5 other (2-bit confidence each, 0 = normal), bit 6-7 reserved. 15 = glue + rain/fog/dust (as the old fnc_tools relay), 63 = all noise types, 0 keeps all | 15 |
 | user_config_path | Path to the LiDAR json config (see section 4)                                                                                       |         |
 
 ### 3.2 Output formats

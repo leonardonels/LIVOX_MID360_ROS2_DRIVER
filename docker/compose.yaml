@@ -37,3 +37,5 @@ services:
       - imu_frame_id:=${LIVOX_IMU_FRAME_ID:-${LIVOX_FRAME_ID:-livox_frame}}
       - imu_acc_unit:=${LIVOX_IMU_ACC_UNIT:-m/s2}
       - enable_metrics:=${LIVOX_ENABLE_METRICS:-true}
+      - min_range:=${LIVOX_MIN_RANGE:-0.1}
+      - noise_tag_mask:=${LIVOX_NOISE_TAG_MASK:-15}

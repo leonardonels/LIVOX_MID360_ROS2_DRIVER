@@ -28,6 +28,8 @@ ARGS = [
     ('imu_acc_unit', str, 'm/s2', "'m/s2' (REP 103) or 'g' (raw sensor unit)"),
     ('enable_metrics', bool, 'true', 'publish performance metrics on livox/metrics'),
     ('metrics_period', float, '1.0', 'metrics window / publish period (s)'),
+    ('min_range', float, '0.1', 'drop points closer than this (m), incl. no-returns; 0 keeps all'),
+    ('noise_tag_mask', int, '15', 'drop points with (tag & mask) != 0; 15 = glue + rain/fog/dust, 0 keeps all'),
 ]
 
 
