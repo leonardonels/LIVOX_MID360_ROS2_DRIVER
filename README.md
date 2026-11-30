@@ -257,11 +257,13 @@ interface, each with a `lidar_ip` list:
   (`index % line_num`) and the Mid-360L laser count is not documented, so it is not mapped
   yet (see the TODO in `src/common/pub_handler.cpp`). Only consumers that use `line`
   (e.g. FAST-LIO's `N_SCANS` filter) are affected.
-* **Segfault at exit when Livox SDK2 fails to initialize** (e.g. "bind failed" because the
-  host IP in the config is not on this machine). A Livox SDK2 bug: `LivoxLidarSdkInit` leaves
-  its logger alive on failure and `LivoxLidarSdkUninit` is then a no-op. Fix in the SDK by
-  calling `UninitLogger()` on its failure paths. Normal runs exit cleanly.
-* **IMU messages always use frame `livox_frame`**, ignoring the `frame_id` parameter.
+* **Crash (SIGBUS, exit code -7) at shutdown.** Seen on every Ctrl-C, both when Livox SDK2
+  failed to initialize (e.g. "bind failed" because the host IP in the config is not on this
+  machine) and after normal runs with a lidar streaming. Not yet investigated; data published
+  while running is unaffected.
+* **First ~1.4 s of point clouds dropped at startup.** The publisher threads wait 3 s before
+  polling while the 16-frame ring buffer fills in 1.6 s (at 10 Hz); visible as
+  `frames_dropped_total` in `livox/metrics`.
 
 ## 7. FAQ
 
