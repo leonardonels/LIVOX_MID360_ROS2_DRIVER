@@ -22,25 +22,92 @@
 // SOFTWARE.
 //
 
-#include "driver_node.h"
-#include "lddc.h"
+#include "livox_mid360_ros2_driver/driver_node.h"
+
+#include <algorithm>
+#include <chrono>
+
+#include "livox_mid360_ros2_driver/lidar_publisher.h"
+#include "livox_mid360_ros2_driver/livox_lidar_source.h"
+#include "livox_mid360_ros2_driver/version.h"
 
 namespace livox_ros {
 
-DriverNode& DriverNode::GetNode() noexcept {
-  return *this;
+DriverNode::DriverNode(const rclcpp::NodeOptions & node_options)
+: Node("livox_driver_node", node_options)
+{
+  DRIVER_INFO(*this, "Livox Mid-360 ROS 2 driver version: %s",
+              LIVOX_MID360_ROS2_DRIVER_VERSION_STRING);
+
+  int xfer_format = declare_parameter("xfer_format", static_cast<int>(kPointCloud2Msg));
+  int multi_topic = declare_parameter("multi_topic", 0);
+  int data_src = declare_parameter("data_src", static_cast<int>(kSourceRawLidar));
+  double publish_freq = declare_parameter("publish_freq", 10.0);
+  std::string frame_id = declare_parameter("frame_id", "livox_frame");
+  std::string user_config_path = declare_parameter("user_config_path", "");
+
+  if (xfer_format != kPointCloud2Msg && xfer_format != kLivoxCustomMsg) {
+    DRIVER_ERROR(*this, "Unsupported xfer_format (%d): use 0 (PointCloud2) or 1 (CustomMsg). "
+                 "Falling back to PointCloud2.", xfer_format);
+    xfer_format = kPointCloud2Msg;
+  }
+  publish_freq = std::min(std::max(publish_freq, 0.5), 100.0);
+
+  future_ = exit_signal_.get_future();
+
+  publisher_ = std::make_unique<LidarPublisher>(xfer_format, multi_topic, publish_freq, frame_id);
+  publisher_->SetRosNode(this);
+
+  if (data_src == kSourceRawLidar) {
+    DRIVER_INFO(*this, "Data source is raw lidar.");
+    DRIVER_INFO(*this, "Config file: %s", user_config_path.c_str());
+
+    LivoxLidarSource *lidar_source = LivoxLidarSource::GetInstance(publish_freq);
+    publisher_->RegisterDataSource(lidar_source);
+
+    if (lidar_source->Init(user_config_path)) {
+      DRIVER_INFO(*this, "Livox lidar source initialized.");
+    } else {
+      DRIVER_ERROR(*this, "Failed to initialize the livox lidar source.");
+    }
+  } else {
+    DRIVER_ERROR(*this, "Invalid data_src (%d), please check the launch file", data_src);
+  }
+
+  pointclouddata_poll_thread_ = std::make_shared<std::thread>(&DriverNode::PointCloudDataPollThread, this);
+  imudata_poll_thread_ = std::make_shared<std::thread>(&DriverNode::ImuDataPollThread, this);
 }
 
 DriverNode::~DriverNode() {
-  lddc_ptr_->lds_->RequestExit();
+  if (publisher_->data_source_) {
+    publisher_->data_source_->RequestExit();
+  }
   exit_signal_.set_value();
   pointclouddata_poll_thread_->join();
   imudata_poll_thread_->join();
 }
 
-} // namespace livox_ros
+void DriverNode::PointCloudDataPollThread()
+{
+  std::future_status status;
+  std::this_thread::sleep_for(std::chrono::seconds(3));
+  do {
+    publisher_->DistributePointCloudData();
+    status = future_.wait_for(std::chrono::microseconds(0));
+  } while (status == std::future_status::timeout);
+}
 
+void DriverNode::ImuDataPollThread()
+{
+  std::future_status status;
+  std::this_thread::sleep_for(std::chrono::seconds(3));
+  do {
+    publisher_->DistributeImuData();
+    status = future_.wait_for(std::chrono::microseconds(0));
+  } while (status == std::future_status::timeout);
+}
 
+}  // namespace livox_ros
 
-
-
+#include <rclcpp_components/register_node_macro.hpp>
+RCLCPP_COMPONENTS_REGISTER_NODE(livox_ros::DriverNode)

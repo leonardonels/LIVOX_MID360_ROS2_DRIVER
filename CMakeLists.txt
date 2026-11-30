@@ -1,7 +1,7 @@
 # Copyright(c) 2020 livoxtech limited.
 
 cmake_minimum_required(VERSION 3.14)
-project(livox_ros_driver2)
+project(livox_mid360_ros2_driver)
 
 # Default to C99
 if(NOT CMAKE_C_STANDARD)
@@ -19,8 +19,8 @@ endif()
 
 # Print version info
 include(cmake/version.cmake)
-project(${PROJECT_NAME} VERSION ${LIVOX_ROS_DRIVER2_VERSION} LANGUAGES CXX)
-message(STATUS "${PROJECT_NAME} version: ${LIVOX_ROS_DRIVER2_VERSION}")
+project(${PROJECT_NAME} VERSION ${LIVOX_MID360_ROS2_DRIVER_VERSION} LANGUAGES CXX)
+message(STATUS "${PROJECT_NAME} version: ${LIVOX_MID360_ROS2_DRIVER_VERSION}")
 
 # find dependencies
 find_package(ament_cmake_auto REQUIRED)
@@ -39,7 +39,7 @@ if (APR_FOUND)
 endif (APR_FOUND)
 
 # generate custom msg headers
-set(LIVOX_INTERFACES livox_interfaces2)
+set(LIVOX_INTERFACES ${PROJECT_NAME}_msgs)
 rosidl_generate_interfaces(${LIVOX_INTERFACES}
   "msg/CustomPoint.msg"
   "msg/CustomMsg.msg"
@@ -60,24 +60,23 @@ add_definitions(${PCL_DEFINITIONS})
 
 # livox ros2 driver target
 ament_auto_add_library(${PROJECT_NAME} SHARED
-  src/livox_ros_driver2.cpp
-  src/lddc.cpp
   src/driver_node.cpp
-  src/lds.cpp
-  src/lds_lidar.cpp
+  src/lidar_publisher.cpp
+  src/lidar_data_source.cpp
+  src/livox_lidar_source.cpp
 
-  src/comm/comm.cpp
-  src/comm/ldq.cpp
-  src/comm/semaphore.cpp
-  src/comm/lidar_imu_data_queue.cpp
-  src/comm/cache_index.cpp
-  src/comm/pub_handler.cpp
+  src/common/common.cpp
+  src/common/cache_index.cpp
+  src/common/lidar_data_queue.cpp
+  src/common/imu_data_queue.cpp
+  src/common/semaphore.cpp
+  src/common/pub_handler.cpp
 
-  src/parse_cfg_file/parse_cfg_file.cpp
-  src/parse_cfg_file/parse_livox_lidar_cfg.cpp
+  src/config/summary_config_parser.cpp
+  src/config/lidar_config_parser.cpp
 
-  src/call_back/lidar_common_callback.cpp
-  src/call_back/livox_lidar_callback.cpp
+  src/callbacks/lidar_common_callback.cpp
+  src/callbacks/livox_lidar_callback.cpp
 )
 
 # link the custom msg typesupport (Humble and newer)
@@ -85,13 +84,13 @@ rosidl_get_typesupport_target(cpp_typesupport_target
   ${LIVOX_INTERFACES} "rosidl_typesupport_cpp")
 target_link_libraries(${PROJECT_NAME} "${cpp_typesupport_target}")
 
-# include file direcotry
+# include directories
 target_include_directories(${PROJECT_NAME} PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/3rdparty>
   ${PCL_INCLUDE_DIRS}
   ${APR_INCLUDE_DIRS}
   ${LIVOX_LIDAR_SDK_INCLUDE_DIR}
-  3rdparty
-  src
 )
 
 # link libraries

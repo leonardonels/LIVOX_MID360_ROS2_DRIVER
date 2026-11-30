@@ -3,9 +3,15 @@
 ROS 2 driver for the Livox **Mid-360 family** (Mid-360, Mid-360s, Mid-360L).
 
 This is a fork of [Livox-SDK/livox_ros_driver2](https://github.com/Livox-SDK/livox_ros_driver2),
-trimmed to ROS 2 and Mid-360 LiDARs only (ROS 1, HAP and Avia2 support removed).
-The ROS package name is still `livox_ros_driver2`, so the `livox_ros_driver2/msg/CustomMsg`
-type stays compatible with downstream packages (FAST-LIO, GLIM, ...).
+trimmed to ROS 2 and Mid-360 LiDARs only (ROS 1, HAP and Avia2 support removed) and
+restructured for readability.
+
+**Package and message rename.** The ROS package is `livox_mid360_ros2_driver`, so the
+custom message type is `livox_mid360_ros2_driver/msg/CustomMsg` (upstream:
+`livox_ros_driver2/msg/CustomMsg`). Consumers of the custom format (e.g. FAST-LIO) must
+switch to the new type. To replay bags recorded with the upstream driver, keep a
+`livox_ros_driver2` messages package in the workspace; both can be built side by side.
+The PointCloud2 and Imu outputs are standard types and are unaffected.
 
 ## 1. Requirements
 
@@ -20,14 +26,14 @@ Clone into a colcon workspace `src/` folder and build as a normal ROS 2 package:
 ```shell
 source /opt/ros/$ROS_DISTRO/setup.bash
 cd <ws>
-colcon build --packages-select livox_ros_driver2
+colcon build --packages-select livox_mid360_ros2_driver
 ```
 
 ## 3. Run
 
 ```shell
 source <ws>/install/setup.bash
-ros2 launch livox_ros_driver2 msg_MID360_launch.py
+ros2 launch livox_mid360_ros2_driver msg_MID360_launch.py
 ```
 
 | Launch file               | Description                                                  |
@@ -46,8 +52,9 @@ Set in the launch file:
 | Parameter        | Description                                                                                                                         | Default |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | publish_freq     | Point cloud publish frequency (Hz), e.g. 5.0, 10.0, 20.0, 50.0. Max 100.0.                                                          | 10.0    |
+| data_src         | 0 -- raw lidar (the only supported source)                                                                                          | 0       |
 | multi_topic      | 0 -- all LiDARs share one topic<br>1 -- one topic per LiDAR                                                                          | 0       |
-| xfer_format      | 0 -- Livox PointCloud2 (PointXYZRTLT)<br>1 -- Livox `CustomMsg`<br>2 -- PCL PointXYZI (not supported on ROS 2)                       | 0       |
+| xfer_format      | 0 -- Livox PointCloud2 (PointXYZRTLT)<br>1 -- Livox `CustomMsg`<br>Other values fall back to 0 with an error.                        | 0       |
 | frame_id         | Frame id of the published messages                                                                                                  | livox_frame |
 | user_config_path | Path to the LiDAR json config (see section 4)                                                                                       |         |
 
@@ -159,7 +166,21 @@ interface, each with a `lidar_ip` list:
 ]
 ```
 
-## 5. FAQ
+## 5. Code layout
+
+| Path                                   | Role                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `src/driver_node.cpp`                  | `DriverNode` (rclcpp component): reads parameters, wires source and publisher, poll threads |
+| `src/livox_lidar_source.cpp`           | `LivoxLidarSource`: initializes Livox SDK2 from the json config, registers SDK callbacks   |
+| `src/lidar_data_source.cpp`            | `LidarDataSource`: per-lidar point/IMU queues filled by the SDK callbacks                  |
+| `src/lidar_publisher.cpp`              | `LidarPublisher`: drains the queues and publishes PointCloud2 / CustomMsg / Imu            |
+| `src/common/pub_handler.cpp`           | Raw SDK packets to point frames: extrinsics, frame batching at `publish_freq`              |
+| `src/common/`                          | Shared types (`common.h`), lidar/IMU queues, lidar index cache, semaphore                  |
+| `src/config/`                          | json config parsing (`lidar_summary_info`, `lidar_configs`)                                |
+| `src/callbacks/`                       | Livox SDK2 callbacks (device info, work mode, extrinsics, point/IMU data)                  |
+| `include/livox_mid360_ros2_driver/`    | Headers, mirroring `src/`                                                                  |
+
+## 6. FAQ
 
 **No point cloud in RViz.** Set *Global Options → Fixed Frame* to `livox_frame`.
 
