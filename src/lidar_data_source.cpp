@@ -69,6 +69,9 @@ void LidarDataSource::ResetAllLidars(uint8_t data_src) {
 
 void LidarDataSource::RequestExit() {
   request_exit_ = true;
+  // Wake the poll threads blocked in Wait(); without data no Signal() would ever come.
+  pcd_semaphore_.Signal();
+  imu_semaphore_.Signal();
 }
 
 void LidarDataSource::StorageImuData(ImuData* imu_data) {

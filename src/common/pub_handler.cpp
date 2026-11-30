@@ -130,7 +130,14 @@ void PubHandler::OnLivoxLidarPointCloudCallback(uint32_t handle, const uint8_t d
   packet.handle = handle;
   packet.lidar_type = LidarProtoType::kLivoxLidarType;
   packet.extrinsic_enable = false;
-  if (dev_type == LivoxLidarDeviceType::kLivoxLidarTypeMid360||dev_type==LivoxLidarDeviceType::kLivoxLidarTypeMid360s) {
+  // `line` is not sent by the sensor: points are assigned line = index % line_num, assuming the
+  // lasers are interleaved round-robin within a packet.
+  // TODO(mid360l): Mid-360L falls through to kLineNumberDefault (line = 0 for every point).
+  // Its laser count / interleaving is not documented (user manual v1.0 2026.09, SDK2); determine
+  // it from a real capture (group points by index % N, check for distinct elevation bands)
+  // before adding kLivoxLidarTypeMid360l here.
+  if (dev_type == LivoxLidarDeviceType::kLivoxLidarTypeMid360 ||
+      dev_type == LivoxLidarDeviceType::kLivoxLidarTypeMid360s) {
     packet.line_num = kLineNumberMid360;
   } else {
     packet.line_num = kLineNumberDefault;

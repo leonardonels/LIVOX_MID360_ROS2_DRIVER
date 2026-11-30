@@ -26,6 +26,7 @@
 #ifndef LIVOX_MID360_ROS2_DRIVER_LIDAR_DATA_SOURCE_H_
 #define LIVOX_MID360_ROS2_DRIVER_LIDAR_DATA_SOURCE_H_
 
+#include <atomic>
 #include <map>
 
 #include "livox_mid360_ros2_driver/common/semaphore.h"
@@ -69,7 +70,7 @@ class LidarDataSource {
   double publish_freq_;
   uint8_t data_src_;
  private:
-  volatile bool request_exit_;
+  std::atomic<bool> request_exit_;
 };
 
 }  // namespace livox_ros

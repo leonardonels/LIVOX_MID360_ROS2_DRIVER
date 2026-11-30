@@ -79,18 +79,21 @@ DriverNode::DriverNode(const rclcpp::NodeOptions & node_options)
 }
 
 DriverNode::~DriverNode() {
+  exit_signal_.set_value();
   if (publisher_->data_source_) {
     publisher_->data_source_->RequestExit();
   }
-  exit_signal_.set_value();
   pointclouddata_poll_thread_->join();
   imudata_poll_thread_->join();
 }
 
 void DriverNode::PointCloudDataPollThread()
 {
-  std::future_status status;
-  std::this_thread::sleep_for(std::chrono::seconds(3));
+  // Initial delay before polling, cut short if the node is shutting down.
+  std::future_status status = future_.wait_for(std::chrono::seconds(3));
+  if (status == std::future_status::ready) {
+    return;
+  }
   do {
     publisher_->DistributePointCloudData();
     status = future_.wait_for(std::chrono::microseconds(0));
@@ -99,8 +102,11 @@ void DriverNode::PointCloudDataPollThread()
 
 void DriverNode::ImuDataPollThread()
 {
-  std::future_status status;
-  std::this_thread::sleep_for(std::chrono::seconds(3));
+  // Initial delay before polling, cut short if the node is shutting down.
+  std::future_status status = future_.wait_for(std::chrono::seconds(3));
+  if (status == std::future_status::ready) {
+    return;
+  }
   do {
     publisher_->DistributeImuData();
     status = future_.wait_for(std::chrono::microseconds(0));

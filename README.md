@@ -180,7 +180,19 @@ interface, each with a `lidar_ip` list:
 | `src/callbacks/`                       | Livox SDK2 callbacks (device info, work mode, extrinsics, point/IMU data)                  |
 | `include/livox_mid360_ros2_driver/`    | Headers, mirroring `src/`                                                                  |
 
-## 6. FAQ
+## 6. Known issues
+
+* **Mid-360L `line` field is always 0.** The driver derives `line` from the point index
+  (`index % line_num`) and the Mid-360L laser count is not documented, so it is not mapped
+  yet (see the TODO in `src/common/pub_handler.cpp`). Only consumers that use `line`
+  (e.g. FAST-LIO's `N_SCANS` filter) are affected.
+* **Segfault at exit when Livox SDK2 fails to initialize** (e.g. "bind failed" because the
+  host IP in the config is not on this machine). A Livox SDK2 bug: `LivoxLidarSdkInit` leaves
+  its logger alive on failure and `LivoxLidarSdkUninit` is then a no-op. Fix in the SDK by
+  calling `UninitLogger()` on its failure paths. Normal runs exit cleanly.
+* **IMU messages always use frame `livox_frame`**, ignoring the `frame_id` parameter.
+
+## 7. FAQ
 
 **No point cloud in RViz.** Set *Global Options → Fixed Frame* to `livox_frame`.
 
