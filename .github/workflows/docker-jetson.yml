@@ -51,6 +51,9 @@ jobs:
           context: .
           file: docker/Dockerfile
           platforms: linux/arm64
+          # Host networking: on the Orin the lidar NIC shares 192.168.1.0/24 with the Wi-Fi, so
+          # bridged build containers send DNS to the router via the lidar port and time out.
+          network: host
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
