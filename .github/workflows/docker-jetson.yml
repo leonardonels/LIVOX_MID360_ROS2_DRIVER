@@ -1,0 +1,60 @@
+# Builds the driver image on the self-hosted Jetson Orin Nano runner (native arm64) and pushes it
+# to the GitHub Container Registry under separate tags, so it never touches the multi-arch tags
+# published by docker.yml:
+#   docker pull ghcr.io/leonardonels/livox_mid360_ros2_driver:humble-jetson
+# Started by hand only (Actions tab -> docker-jetson -> Run workflow, or `gh workflow run`).
+# No pull_request trigger: fork PRs must never run on the self-hosted runner.
+name: docker-jetson
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [jetson-runner-test]   # test branch only; remove once merged
+
+env:
+  IMAGE: ghcr.io/leonardonels/livox_mid360_ros2_driver   # registry names must be lowercase
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-jetson-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: [self-hosted, jetson]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=humble-jetson
+            type=sha,format=short,suffix=-jetson
+
+      # Uses the Orin's local Docker daemon, so the layer cache persists between runs on disk
+      # (no GitHub cache upload needed).
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Prune dangling images
+        if: always()
+        run: docker image prune -f
